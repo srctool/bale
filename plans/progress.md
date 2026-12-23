@@ -7,3 +7,10 @@
 - Ruling: task PRs are squash-merged into the milestone branch on green CI without asking (autopilot) — Wiki, 2026-12-23 — cost if wrong: a revert on the milestone branch.
 - Ruling: xz is read and written with `lzma-rust2` — `zip` and `sevenz-rust2` already use it, and it is pure Rust — cost if wrong: swap the codec in one module.
 - Ruling: error codes follow Bale's Protocol note, not the Conventions form — the sprout's note is specific and Bloom does the same — cost if wrong: rename before 1.0.
+- Ruling: M0 tasks share one worktree and one commit — there is no remote yet, so later tasks could not build on a merged one — cost if wrong: one PR covers six tasks.
+- Ruling: PPMd is not supported — its crate is CC0/MIT-0 — cost if wrong: an exception in `deny.toml`.
+- Ruling: `libbz2-rs-sys` is excepted for `bzip2-1.0.6`, a permissive licence, for that crate only — bzip2 is a required format — cost if wrong: swap to another bzip2 backend. **Wiki to confirm.**
+- Ruling: a zeros-only stream is a TAR only if its name says so — disk images start with zeros — cost if wrong: an oddly named empty TAR opens as one file.
+- Ruling: **Remember password** is ticked by default — Wiki asked for locked files to open without retyping — cost if wrong: one default.
+- 2026-12-23 M0 built in `.worktree/m0-setup` (results in `M0-results.md`); Wiki's requirements in `later.md`.
+- 2026-12-23 Wiki added two requirements (ZIP/7z editing, sparsebundle); in `later.md` as R5 (M2) and R6 (M6, M7).

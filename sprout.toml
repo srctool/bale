@@ -1,0 +1,29 @@
+# Bale's manifest. Reference: Croft's Plugin Model; essentials in the design note "05 - Development".
+id = "srctool.bale"
+name = "Bale"
+version = "0.0.0"
+api = "^0.8"
+license = "MPL-2.0"
+icon = "icon.svg"
+
+[updates]
+source = "github:srctool/bale"
+
+[sidecar]
+command = "bin/bale-sidecar"
+keepAlive = false
+
+[[parts]]
+id = "browse"
+required = true
+memory = { views = "60MB", sidecar = "80MB" }
+permissions = { fs = { read = ["project"] } }
+
+[[parts]]
+id = "compress"
+
+[[parts]]
+id = "edit"
+
+[[parts]]
+id = "rar"

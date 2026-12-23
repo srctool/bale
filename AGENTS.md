@@ -70,5 +70,5 @@ Croft's git model applies to every sprout.
 
 | | |
 |---|---|
-| Milestone | **M0 Setup** — `plans/M0.md`, waiting for review |
-| Next | Wiki reviews the plan; then the repository, board and issues |
+| Milestone | **M0 Setup**: built locally, see `plans/M0-results.md` |
+| Next | Wiki's yes to create `srctool/bale` and its board; then CI on three OSes. Requirements after M0: `plans/later.md` |
