@@ -1,6 +1,6 @@
 # Bale: instructions for coding agents
 
-Bale is Croft's **archive sprout**: it compresses, extracts, opens archives without extracting them, edits them in place, and makes and reads split sets. Lit views (Camouflage Web) plus a Rust sidecar speaking JSON-RPC over stdio. Repository: `srctool/bale` (not created yet), MPL-2.0 (Croft ADR-56).
+Bale is Croft's **archive sprout**: it compresses, extracts, opens archives without extracting them, edits them in place, and makes and reads split sets. Lit views (Camouflage Web) plus a Rust sidecar speaking JSON-RPC over stdio. Repository: `srctool/bale`, MPL-2.0 (Croft ADR-56).
 
 These instructions apply to every agent (Claude Code, Cursor, Copilot, …) and to people.
 
@@ -71,4 +71,4 @@ Croft's git model applies to every sprout.
 | | |
 |---|---|
 | Milestone | **M0 Setup**: built locally, see `plans/M0-results.md` |
-| Next | Wiki's yes to create `srctool/bale` and its board; then CI on three OSes. Requirements after M0: `plans/later.md` |
+| Next | M0 pull request green on three OSes; then plan M1. Requirements after M0: `plans/later.md` |

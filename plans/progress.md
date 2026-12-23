@@ -13,4 +13,5 @@
 - Ruling: a zeros-only stream is a TAR only if its name says so — disk images start with zeros — cost if wrong: an oddly named empty TAR opens as one file.
 - Ruling: **Remember password** is ticked by default — Wiki asked for locked files to open without retyping — cost if wrong: one default.
 - 2026-12-23 M0 built in `.worktree/m0-setup` (results in `M0-results.md`); Wiki's requirements in `later.md`.
-- 2026-12-23 Wiki added two requirements (ZIP/7z editing, sparsebundle); in `later.md` as R5 (M2) and R6 (M6, M7).
+- 2026-12-23 Wiki added two requirements (ZIP/7z editing, sparsebundle); in `later.md` as R5 (M2) and R6.
+- 2026-12-23 Wiki: sparsebundle dropped; Bloom reads archives through `archive://` folders served by Bale; create `srctool/bale` (public), its board, and the M0 pull request.

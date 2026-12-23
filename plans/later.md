@@ -32,8 +32,10 @@ a sprout `provides` it and the caller lists it in `recommends`; openers hand a s
 **Missing:** an answer is JSON of at most 1 MiB, only the provider's sidecar is called, and there is no
 way to give the caller a stream or a readable file. Thumbnails can be chunked through that; video cannot.
 
+**Decided (Wiki, 2026-12-23):** Croft adds `archive://` folders served by Bale.
+
 **Croft must add first** (then bump the API):
-1. A way for a provider to hand the caller entry bytes: preferably `archive://` URIs that `fs.list`,
+1. `archive://` URIs that `fs.list`,
    `fs.stat` and `fs.streamUrl` route to the provider, so a caller treats an archive as a folder.
 2. The provider must be able to read an archive that only the caller was granted (a file opened from
    outside the project). Today the provider answers with its own permissions.
@@ -68,31 +70,6 @@ Nothing is extracted to disk. Both libraries can copy entries across still compr
 
 Tests: `ac5_add_and_remove_zip`, `ac5_add_and_remove_sevenz`, `fr10_untouched_entries_are_byte_identical`, `fr10_locked_zip_keeps_its_password`, `fr10_wrong_password_changes_nothing`, `ac5_cancel_leaves_original_identical`.
 
-## R6. Read macOS `.sparsebundle` disk images — milestones M6 and M7, FR-18 (new), read-only
+## R6. macOS `.sparsebundle` images — dropped
 
-A sparsebundle is a folder (`Info.plist`, `bands/`, `token`) holding a whole disk with its own file system.
-It is opened from the file tree with **Open in Bale** on the folder. Whether Croft's openers accept a folder is not checked.
-
-| Platform | Unencrypted | Encrypted | How |
-|---|---|---|---|
-| macOS | yes (M6) | yes (M6), with the remembered password (R1) | `hdiutil attach -readonly -nobrowse -plist -stdinpass -mountrandom <dir>`, then `detach` |
-| Windows, Linux | M7 | M7 | Bale reads the bands and the file system itself |
-
-**M6, macOS (Bale 1.5)**
-- The password goes to `hdiutil` on standard input only, never in arguments or logs.
-- Detach on tab close and on exit, and clean up mounts left by a crash at start.
-- While attached, other programs of the user can read the volume, and macOS's own file system driver reads an image that may be untrusted. The tab says it is mounted.
-- Needs `process = ["hdiutil"]` on a new `diskimage` part: **a manifest permission, so it needs Wiki's yes.**
-
-**M7, Windows and Linux (Bale 1.6), starts with a spike**
-
-| Piece | Candidate | Licence | Note |
-|---|---|---|---|
-| Bands | `atlas-sparsebundle`, or our own (small) | MPL-2.0 | no encryption |
-| Decryption (`encrcdsa` v2, header in `token`) | adapt `dsk-dmg`'s `crypto` code | MIT | handles `.dmg`, not bundles; the bundle part is ours to write |
-| HFS+ | `atlas-hfsplus` or `hfsplus` | MPL-2.0 / MIT | |
-| APFS | `atlas-apfs`, `apfs` or `apfs-core` | MPL-2.0 / MIT / Apache-2.0 | |
-| Ruled out | apfs-fuse, libfsapfs, libfshfs | GPL / LGPL | not allowed |
-
-These crates are weeks old with under 1,000 downloads each (checked for the two sparsebundle/dmg ones), so the spike reads real images made on a Mac before anything is promised.
-Out of scope on every platform: writing, APFS snapshots and FileVault volumes inside the image, Time Machine history.
+Asked for and then dropped by Wiki on 2026-12-23. Not planned.
