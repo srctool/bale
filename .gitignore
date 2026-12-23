@@ -1,0 +1,7 @@
+.worktree/
+target/
+node_modules/
+dist/
+dist-sprout/
+unpacked/
+.DS_Store
