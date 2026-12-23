@@ -1,0 +1,29 @@
+# Licence and source checks for Rust dependencies (`cargo deny check`), run in CI.
+# Allowed licences: AGENTS.md §6 (Apache-2.0, MIT, BSD, ISC, MPL-2.0).
+# cargo-deny cannot see the UnRAR licence inside `unrar_sys`: see NOTICES.txt.
+
+[graph]
+all-features = true
+
+[licenses]
+allow = ["Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0"]
+confidence-threshold = 0.9
+unused-allowed-license = "allow"
+# Permissive, notice-only licences, allowed for the named crate alone.
+exceptions = [
+    { crate = "unicode-ident", allow = ["Unicode-3.0"] },
+    { crate = "libbz2-rs-sys", allow = ["bzip2-1.0.6"] },
+]
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = ["https://github.com/srctool/croft"]
