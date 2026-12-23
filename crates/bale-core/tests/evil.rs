@@ -150,6 +150,8 @@ fn fr5_extracts_a_tree() {
         .unwrap();
     writer.finish().unwrap();
     let target = tmp.path().join("new");
+    // Only the unix block below reads the report; Windows would flag it unused under -D warnings.
+    #[cfg_attr(not(unix), allow(unused_variables))]
     let report = extract_all(
         open(&path, None).unwrap().as_mut(),
         10_000,
