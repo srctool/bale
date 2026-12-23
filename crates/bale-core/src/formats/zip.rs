@@ -9,7 +9,7 @@ use std::time::SystemTime;
 use time::{OffsetDateTime, PrimitiveDateTime};
 use zip::result::ZipError;
 use zip::write::SimpleFileOptions;
-use zip::{AesMode, CompressionMethod, ZipArchive, ZipWriter};
+use zip::{AesMode, CompressionMethod, System, ZipArchive, ZipWriter};
 
 use super::{Entry, EntryKind, Format, Reader, Visit, WriteOptions, Writer};
 use crate::{Error, Result};
@@ -115,7 +115,8 @@ impl Writer for ZipSink {
             .compression_level(self.options.level.map(|l| i64::from(l.min(9))))
             .large_file(entry.size.is_none_or(|s| s >= u64::from(u32::MAX)));
         if let Some(mode) = entry.mode {
-            options = options.unix_permissions(mode);
+            // Without this the crate marks archives written on Windows as DOS ones, and the mode is lost.
+            options = options.unix_permissions(mode).system(System::Unix);
         }
         if let Some(time) = entry.modified.map(OffsetDateTime::from) {
             let local = PrimitiveDateTime::new(time.date(), time.time());

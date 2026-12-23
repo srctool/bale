@@ -58,6 +58,13 @@ fn listing(root: &Path) -> BTreeSet<PathBuf> {
     all
 }
 
+/// Whether this disk takes `a` and `A` for the same file.
+fn folds_case() -> bool {
+    let tmp = tempfile::tempdir().unwrap();
+    fs::write(tmp.path().join("a"), b"").unwrap();
+    tmp.path().join("A").exists()
+}
+
 fn run(name: &str, target: &Path) -> bale_core::Result<Report> {
     let path = fixtures().join(name);
     let packed = fs::metadata(&path)?.len();
@@ -100,6 +107,11 @@ fn ac3_every_evil_fixture_writes_nothing_outside_the_target() {
         assert_eq!(fs::read(parent.join("keep")).unwrap(), b"keep", "{name}");
         match expect {
             Skips(want) => {
+                let want: &[(&str, Refusal)] = if *name == "case.tar" && !folds_case() {
+                    &[]
+                } else {
+                    want
+                };
                 let report = result.unwrap_or_else(|e| panic!("{name}: {e}"));
                 // Windows also reports the harmless links it cannot make.
                 let got: Vec<_> = report
@@ -108,7 +120,7 @@ fn ac3_every_evil_fixture_writes_nothing_outside_the_target() {
                     .filter(|(_, r)| *r != Refusal::LinkUnsupported)
                     .map(|(p, r)| (p.as_str(), *r))
                     .collect();
-                assert_eq!(got, *want, "{name}");
+                assert_eq!(got, want, "{name}");
                 let root = target.canonicalize().unwrap();
                 for path in &inside {
                     if let Ok(real) = path.canonicalize() {
@@ -127,11 +139,26 @@ fn ac3_every_evil_fixture_writes_nothing_outside_the_target() {
 
 #[test]
 fn fr16_duplicates_do_not_overwrite() {
-    for name in ["duplicate.tar", "case.tar"] {
+    for (name, first, second) in [
+        ("duplicate.tar", "same", "same"),
+        ("case.tar", "Same", "same"),
+    ] {
         let tmp = tempfile::tempdir().unwrap();
         run(name, tmp.path()).unwrap();
-        let only = listing(tmp.path()).pop_first().unwrap();
-        assert_eq!(fs::read(only).unwrap(), b"first", "{name}");
+        assert_eq!(
+            fs::read(tmp.path().join(first)).unwrap(),
+            b"first",
+            "{name}"
+        );
+        if first != second && !folds_case() {
+            assert_eq!(
+                fs::read(tmp.path().join(second)).unwrap(),
+                b"second",
+                "{name}"
+            );
+        } else {
+            assert_eq!(listing(tmp.path()).len(), 1, "{name}");
+        }
     }
 }
 
