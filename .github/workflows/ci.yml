@@ -25,6 +25,23 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --no-fail-fast
 
+  rar-spike: # throwaway (M0-6), removed before the merge
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build unrar and list the crate's own test archives
+        shell: bash
+        run: |
+          cargo build --manifest-path spikes/rar/Cargo.toml
+          data=$(cargo metadata --format-version 1 --manifest-path spikes/rar/Cargo.toml |
+            python3 -c 'import json,sys,os; print(next(os.path.dirname(p["manifest_path"]) for p in json.load(sys.stdin)["packages"] if p["name"]=="unrar"))')
+          cargo run --manifest-path spikes/rar/Cargo.toml -- "$data/data/version.rar" "$data/data/unicode.rar" "$data/data/solid.rar"
+
   licenses:
     # Dependencies: Apache-2.0, MIT, BSD, ISC, MPL-2.0 only (AGENTS.md §6; policy in deny.toml).
     runs-on: ubuntu-latest
