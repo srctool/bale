@@ -72,4 +72,4 @@ Croft's git model applies to every sprout.
 | | |
 |---|---|
 | Milestone | **M0 Setup**: done on `milestone/m0`, see `plans/M0-results.md` |
-| Next | `milestone/m0` into `develop` (Wiki's yes); then plan M1. Requirements after M0: `plans/later.md` |
+| Next | Plan M1 (`plans/M1.md`, reviewed before coding). Requirements after M0: `plans/later.md` |
