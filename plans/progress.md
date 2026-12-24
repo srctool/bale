@@ -15,3 +15,6 @@
 - 2026-12-23 M0 built in `.worktree/m0-setup` (results in `M0-results.md`); Wiki's requirements in `later.md`.
 - 2026-12-23 Wiki added two requirements (ZIP/7z editing, sparsebundle); in `later.md` as R5 (M2) and R6.
 - 2026-12-23 Wiki: sparsebundle dropped; Bloom reads archives through `archive://` folders served by Bale; create `srctool/bale` (public), its board, and the M0 pull request.
+- 2026-12-24 PR #8 squash-merged into `milestone/m0` (#2 to #6).
+- 2026-12-24 M0-6 done: RAR builds on three OSes; Windows needs an explicit `advapi32` link (`M0-results.md`).
+- 2026-12-24 Wiki: anything that needs his hand check is built and published as a GitHub release (pre-release fine) first.
