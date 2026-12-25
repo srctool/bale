@@ -26,3 +26,5 @@
 - Ruling: M1-0's end-to-end test uses its own small host, not `sprout dev --browser` — the fake host gives a sidecar paths with no file behind them — cost if wrong: drop the test host once Croft's can do it.
 - Ruling: M1-0 ships only `views/home`; `archive` and `new-archive` come with their tasks, Camouflage with M1-2 — nothing to put in them yet — cost if wrong: a later task adds the folders.
 - 2026-12-25 M1-0 built: sidecar (`bale.open`, `bale.close`), Home view, pnpm workspace, CI.
+- Ruling: release packages are built by `scripts/pack-sprout.py` (copied from Farmhand) — Croft's CLI cannot pack yet — cost if wrong: replace with `sprout pack`.
+- 2026-12-25 Release workflow (#28, Wiki: Windows and Linux builds beside macOS): tags `v*` make a draft release; unsigned.
