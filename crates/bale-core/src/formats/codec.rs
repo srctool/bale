@@ -54,7 +54,10 @@ impl Encoder {
                 Self::Gzip(flate2::write::GzEncoder::new(file, level))
             }
             Some(Codec::Zstd) => {
-                Self::Zstd(zstd::Encoder::new(file, level.unwrap_or(3).min(22) as i32)?)
+                let mut encoder = zstd::Encoder::new(file, level.unwrap_or(3).min(22) as i32)?;
+                // Off by default here, unlike the `zstd` tool; without it damage goes unnoticed.
+                encoder.include_checksum(true)?;
+                Self::Zstd(encoder)
             }
             Some(Codec::Xz) => {
                 let options = lzma_rust2::XzOptions::with_preset(level.unwrap_or(6).min(9));

@@ -374,7 +374,7 @@ fn check_moved_links(
 }
 
 /// Codecs report bad data as I/O errors; a full disk or a refused write stays an I/O error.
-fn damaged(error: Error) -> Error {
+pub(crate) fn damaged(error: Error) -> Error {
     use io::ErrorKind::{InvalidData, InvalidInput, Other, UnexpectedEof};
     match error {
         Error::Io(e) if matches!(e.kind(), InvalidData | InvalidInput | UnexpectedEof | Other) => {

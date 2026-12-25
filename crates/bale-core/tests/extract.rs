@@ -507,3 +507,30 @@ fn fr5_a_failed_move_puts_everything_back() {
     assert!(matches!(result, Err(Error::Io(_))), "{result:?}");
     assert_eq!(tree(&out), before);
 }
+
+#[test]
+fn fr6_a_damaged_tar_gz_is_not_extracted() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("a.tar.gz");
+    let noise: Vec<u8> = (0..200_000_u32)
+        .map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8)
+        .collect();
+    archive(&path, Format::Tar(Some(Codec::Gzip)), &[("noise", &noise)]);
+    let mut bytes = fs::read(&path).unwrap();
+    let middle = bytes.len() / 2;
+    // Only the checksum at the very end of the stream can tell.
+    bytes[middle] ^= 0xff;
+    fs::write(&path, bytes).unwrap();
+    let out = tmp.path().join("out");
+
+    let result = run(
+        &path,
+        &out,
+        &Selection::All,
+        &Control::default(),
+        &mut never,
+    );
+
+    assert!(matches!(result, Err(Error::Damaged(_))), "{result:?}");
+    assert!(!out.exists());
+}

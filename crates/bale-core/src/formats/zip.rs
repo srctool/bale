@@ -78,10 +78,13 @@ impl Reader for ZipSource {
 
     fn visit_wanted(&mut self, wanted: &dyn Fn(&str) -> bool, f: &mut Visit<'_>) -> Result<()> {
         for index in 0..self.archive.len() {
-            let mut entry = self.entry(index)?;
-            if !wanted(&entry.path) {
+            // From the central directory, so a broken local header still has a name.
+            if let Some(name) = self.archive.name_for_index(index)
+                && !wanted(&name.map_err(error)?)
+            {
                 continue;
             }
+            let mut entry = self.entry(index)?;
             let locked = |e: Error| match e {
                 Error::PasswordWrong => Error::PasswordWrongFor(entry.path.clone()),
                 other => other,

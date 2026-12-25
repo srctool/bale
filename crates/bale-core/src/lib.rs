@@ -8,5 +8,6 @@ mod error;
 pub mod extract;
 pub mod formats;
 pub mod safety;
+pub mod test;
 
 pub use error::{Error, Result};

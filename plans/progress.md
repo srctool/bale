@@ -39,3 +39,6 @@
 - Ruling: the expansion ratio is ignored below 1 MiB unpacked — small runs of zeros pass 100x without being a bomb — cost if wrong: one default.
 - Ruling: selected entries keep their full path inside the archive — the plan does not say — cost if wrong: strip the current folder in `extract`.
 - 2026-12-25 M1-5 built in `.worktree/m1-5-extract`.
+- Ruling: compressed TAR is read to the end of its codec stream, past the TAR end marker — otherwise the gzip or zstd checksum is never checked — cost if wrong: junk appended after the marker is also decompressed, which cancel does not reach.
+- Ruling: `.tar.zst` and `.zst` written by Bale carry a checksum — without one damage is silent — cost if wrong: four bytes a file.
+- 2026-12-25 M1-6 built in `.worktree/m1-6-test`.
