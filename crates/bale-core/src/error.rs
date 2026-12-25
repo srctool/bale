@@ -18,6 +18,8 @@ pub enum Error {
     Refused(#[from] Refusal),
     #[error("a part of the split archive is missing: {0}")]
     VolumeMissing(String),
+    #[error("a file with this name already exists: {0}")]
+    Exists(String),
     #[error("cancelled")]
     Cancelled,
     #[error(transparent)]
@@ -32,6 +34,7 @@ impl Error {
             Self::Refused(Refusal::Ratio) => "bale-extract-ratio-exceeded",
             Self::Refused(_) => "bale-extract-path-traversal",
             Self::VolumeMissing(_) => "bale-open-volume-missing",
+            Self::Exists(_) => "bale-save-exists",
             Self::Cancelled => "bale-cancelled",
             Self::Io(_) => "bale-io",
         }
