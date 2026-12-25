@@ -57,6 +57,8 @@ Croft's git model applies to every sprout.
 | Task | Command |
 |---|---|
 | Rust checks | `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` |
+| Views | `pnpm check` (Biome, build, tests; builds the sidecar) |
+| Sidecar for a local install | `node scripts/build-sidecar.mjs` |
 | Licences | `cargo deny check licenses bans sources` |
 
 ## 6. Code conventions
@@ -72,4 +74,4 @@ Croft's git model applies to every sprout.
 | | |
 |---|---|
 | Milestone | **M1 Browse, extract, compress**: `plans/M1.md` (approved). M0 is in `develop` |
-| Next | M1-0. Requirements after M0: `plans/later.md` |
+| Next | M1-1. Requirements after M0: `plans/later.md` |

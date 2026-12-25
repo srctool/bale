@@ -1,0 +1,23 @@
+{
+  "name": "bale-workspace",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "cargo build -p bale-sidecar && pnpm -r test",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "check": "biome ci . && pnpm build && pnpm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^26.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

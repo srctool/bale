@@ -22,3 +22,7 @@
 - 2026-12-24 Wiki: merge `milestone/m0` into `develop` (merge commit, no `main`, no tag), then M1.
 - Ruling: one-time DCO exception for the squash commits 927431d, 52cbe2f and d776a7d (Wiki, 2026-12-25) — squash merges now keep `Signed-off-by` — cost if wrong: three commits without a trailer in history.
 - 2026-12-25 M0 merged into `develop` (9bf0673, #11). Wiki approved `M1.md`.
+- Ruling: saved passwords live in one secret, `archive-passwords` (a map), not one per archive — Croft only allows secrets listed by exact name — cost if wrong: the oldest passwords are dropped when the value outgrows the Windows limit of about 2.5 KB.
+- Ruling: M1-0's end-to-end test uses its own small host, not `sprout dev --browser` — the fake host gives a sidecar paths with no file behind them — cost if wrong: drop the test host once Croft's can do it.
+- Ruling: M1-0 ships only `views/home`; `archive` and `new-archive` come with their tasks, Camouflage with M1-2 — nothing to put in them yet — cost if wrong: a later task adds the folders.
+- 2026-12-25 M1-0 built: sidecar (`bale.open`, `bale.close`), Home view, pnpm workspace, CI.

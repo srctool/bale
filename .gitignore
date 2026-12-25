@@ -5,3 +5,6 @@ dist/
 dist-sprout/
 unpacked/
 .DS_Store
+build/
+sidecar/
+.croft-dev/
