@@ -10,7 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use bale_core::Error;
-use bale_core::extract::extract_all;
+use bale_core::control::Control;
+use bale_core::extract::{Selection, extract};
 use bale_core::formats::{EntryKind, Format, Reader, WriteOptions, create, open};
 use bale_core::safety::Limits;
 use rar5::Item;
@@ -126,8 +127,8 @@ fn fr1_a_reader_that_stops_early_is_not_an_error() {
         })
         .unwrap();
     assert_eq!(seen, 2);
-    let stopped = reader.visit(&mut |_, _| Err(Error::TargetNotEmpty));
-    assert!(matches!(stopped, Err(Error::TargetNotEmpty)));
+    let stopped = reader.visit(&mut |_, _| Err(Error::Cancelled));
+    assert!(matches!(stopped, Err(Error::Cancelled)));
 }
 
 #[test]
@@ -178,7 +179,16 @@ fn ac3_hostile_rar_writes_nothing_outside_the_target() {
     let kinds: Vec<EntryKind> = reader.entries().unwrap().iter().map(|e| e.kind).collect();
     assert_eq!(kinds[2], EntryKind::Symlink);
     let packed = fs::metadata(&archive).unwrap().len();
-    let report = extract_all(reader.as_mut(), packed, &out, &Limits::default()).unwrap();
+    let report = extract(
+        reader.as_mut(),
+        packed,
+        &out,
+        &Selection::All,
+        &Limits::default(),
+        &mut |c| panic!("asked about {}", c.path),
+        &Control::default(),
+    )
+    .unwrap();
 
     assert_eq!(fs::read(out.join("good.txt")).unwrap(), b"ok");
     assert_eq!(report.skipped.len(), 3, "{:?}", report.skipped);
@@ -210,4 +220,30 @@ fn fr1_a_damaged_rar_entry_is_reported() {
     fs::write(&path, bytes).unwrap();
     let mut reader = open(&path, None).unwrap();
     assert!(matches!(contents(reader.as_mut()), Err(Error::Damaged(_))));
+}
+
+#[test]
+fn fr5_extracts_selected_from_rar() {
+    let root = tempfile::tempdir().unwrap();
+    let archive = root.path().join("a.rar");
+    let items = [
+        Item::file("skip.txt", b"no"),
+        Item::file("take.txt", b"yes"),
+    ];
+    fs::write(&archive, rar5::archive(&items, None, false)).unwrap();
+    let out = root.path().join("out");
+
+    extract(
+        open(&archive, None).unwrap().as_mut(),
+        1 << 20,
+        &out,
+        &Selection::Paths(vec!["take.txt".into()]),
+        &Limits::default(),
+        &mut |c| panic!("asked about {}", c.path),
+        &Control::default(),
+    )
+    .unwrap();
+
+    assert_eq!(fs::read(out.join("take.txt")).unwrap(), b"yes");
+    assert!(!out.join("skip.txt").exists());
 }

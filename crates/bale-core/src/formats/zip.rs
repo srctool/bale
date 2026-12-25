@@ -73,14 +73,25 @@ impl Reader for ZipSource {
     }
 
     fn visit(&mut self, f: &mut Visit<'_>) -> Result<()> {
+        self.visit_wanted(&|_| true, f)
+    }
+
+    fn visit_wanted(&mut self, wanted: &dyn Fn(&str) -> bool, f: &mut Visit<'_>) -> Result<()> {
         for index in 0..self.archive.len() {
             let mut entry = self.entry(index)?;
+            if !wanted(&entry.path) {
+                continue;
+            }
+            let locked = |e: Error| match e {
+                Error::PasswordWrong => Error::PasswordWrongFor(entry.path.clone()),
+                other => other,
+            };
             let mut data = match (&self.password, entry.encrypted) {
                 (Some(p), true) => self.archive.by_index_decrypt(index, p.as_bytes()),
-                (None, true) => return Err(Error::PasswordWrong),
+                (None, true) => return Err(locked(Error::PasswordWrong)),
                 (_, false) => self.archive.by_index(index),
             }
-            .map_err(error)?;
+            .map_err(|e| locked(error(e)))?;
             if entry.kind == EntryKind::Symlink {
                 let mut target = String::new();
                 (&mut data).take(MAX_LINK).read_to_string(&mut target)?;

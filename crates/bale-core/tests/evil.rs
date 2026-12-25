@@ -7,7 +7,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use bale_core::extract::{Report, extract_all};
+use bale_core::control::Control;
+use bale_core::extract::{Answer, Reply, Report, Selection, extract};
 use bale_core::formats::open;
 use bale_core::safety::{Limits, Refusal};
 
@@ -63,6 +64,27 @@ fn folds_case() -> bool {
     let tmp = tempfile::tempdir().unwrap();
     fs::write(tmp.path().join("a"), b"").unwrap();
     tmp.path().join("A").exists()
+}
+
+/// Extracts everything, keeping whatever is already there.
+fn extract_all(
+    reader: &mut dyn bale_core::formats::Reader,
+    packed: u64,
+    target: &Path,
+    limits: &Limits,
+) -> bale_core::Result<Report> {
+    extract(
+        reader,
+        packed,
+        target,
+        &Selection::All,
+        limits,
+        &mut |_| Reply {
+            answer: Answer::Skip,
+            apply_to_all: true,
+        },
+        &Control::default(),
+    )
 }
 
 fn run(name: &str, target: &Path) -> bale_core::Result<Report> {
@@ -199,11 +221,4 @@ fn fr5_extracts_a_tree() {
             .count(),
         0
     );
-    let again = extract_all(
-        open(&path, None).unwrap().as_mut(),
-        10_000,
-        &target,
-        &Limits::default(),
-    );
-    assert!(matches!(again, Err(bale_core::Error::TargetNotEmpty)));
 }
