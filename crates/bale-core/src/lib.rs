@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 Bale contributors
+
+//! Bale's archive logic: formats, safety and extraction.
+
+mod error;
+pub mod extract;
+pub mod formats;
+pub mod safety;
+
+pub use error::{Error, Result};
