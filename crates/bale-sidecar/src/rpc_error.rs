@@ -12,6 +12,7 @@ pub fn rpc_error(error: &Error) -> RpcError {
         Error::Unsupported(_) | Error::Damaged(_) => ErrorCode::Sprout(-32015),
         Error::Refused(Refusal::Ratio) => ErrorCode::Sprout(-32011),
         Error::Refused(_) => ErrorCode::Sprout(-32010),
+        Error::VolumeMissing(_) => ErrorCode::Sprout(-32013),
         Error::TargetNotEmpty => ErrorCode::Conflict,
         Error::Io(e) if e.kind() == std::io::ErrorKind::NotFound => ErrorCode::NotFound,
         Error::Io(_) => ErrorCode::InternalError,

@@ -4,6 +4,7 @@
 //! One `Reader` and `Writer` interface over every format (BA-1).
 
 mod codec;
+mod rar;
 mod sevenz;
 mod single;
 mod tar;
@@ -11,7 +12,7 @@ mod zip;
 
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 pub use codec::Codec;
@@ -23,6 +24,8 @@ pub enum Format {
     Zip,
     Tar(Option<Codec>),
     SevenZ,
+    /// Read only (BA-1).
+    Rar,
     /// One compressed file, not an archive.
     Single(Codec),
 }
@@ -82,6 +85,10 @@ pub type Visit<'a> = dyn FnMut(&Entry, &mut dyn Read) -> Result<()> + 'a;
 
 pub trait Reader {
     fn format(&self) -> Format;
+    /// The files of a split set, in order; empty for an archive that is one file.
+    fn volumes(&self) -> &[PathBuf] {
+        &[]
+    }
     fn entries(&mut self) -> Result<Vec<Entry>>;
     /// One pass in archive order, so solid 7z and compressed TAR are not re-read per entry.
     fn visit(&mut self, f: &mut Visit<'_>) -> Result<()>;
@@ -105,6 +112,9 @@ pub fn open(path: &Path, password: Option<&str>) -> Result<Box<dyn Reader>> {
     (&mut file).take(512).read_to_end(&mut head)?;
     if head.starts_with(b"PK\x03\x04") || head.starts_with(b"PK\x05\x06") {
         return Ok(Box::new(zip::ZipSource::open(path, password)?));
+    }
+    if head.starts_with(b"Rar!\x1a\x07") {
+        return Ok(Box::new(rar::RarSource::open(path, password)?));
     }
     if head.starts_with(b"7z\xBC\xAF\x27\x1C") {
         return Ok(Box::new(sevenz::SevenZSource::open(path, password)?));
@@ -133,6 +143,7 @@ pub fn create(path: &Path, format: Format, options: &WriteOptions) -> Result<Box
         ));
     }
     Ok(match format {
+        Format::Rar => return Err(Error::Unsupported("RAR can only be read".into())),
         Format::Zip => Box::new(zip::ZipSink::create(path, options)?),
         Format::SevenZ => Box::new(sevenz::SevenZSink::create(path, options)?),
         Format::Tar(codec) => Box::new(tar::TarSink::create(path, codec, options.level)?),

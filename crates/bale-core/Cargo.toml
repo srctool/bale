@@ -12,6 +12,7 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+bale-rar = { path = "../bale-rar" }
 # deflate-flate2 keeps flate2's default miniz_oxide backend; zlib-rs is Zlib-licensed.
 # No PPMd: ppmd-rust is CC0/MIT-0, outside the allowed list.
 zip = { version = "9", default-features = false, features = ["aes-crypto", "bzip2", "deflate-flate2", "deflate64", "lzma", "time", "xz", "zstd"] }

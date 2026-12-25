@@ -14,6 +14,8 @@ pub enum Error {
     Damaged(String),
     #[error("refused: {0}")]
     Refused(#[from] Refusal),
+    #[error("a part of the split archive is missing: {0}")]
+    VolumeMissing(String),
     #[error("the target folder is not empty")]
     TargetNotEmpty,
     #[error(transparent)]
@@ -27,6 +29,7 @@ impl Error {
             Self::Unsupported(_) | Self::Damaged(_) => "bale-format-unsupported",
             Self::Refused(Refusal::Ratio) => "bale-extract-ratio-exceeded",
             Self::Refused(_) => "bale-extract-path-traversal",
+            Self::VolumeMissing(_) => "bale-open-volume-missing",
             Self::TargetNotEmpty => "bale-extract-target-not-empty",
             Self::Io(_) => "bale-io",
         }
