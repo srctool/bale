@@ -31,6 +31,8 @@ pub enum Refusal {
     Kept,
     #[error("a folder is in the way")]
     FolderInTheWay,
+    #[error("Git's and Croft's own folders are not written into")]
+    Guarded,
 }
 
 /// Turns an entry name into a relative path, or says why not.

@@ -534,3 +534,34 @@ fn fr6_a_damaged_tar_gz_is_not_extracted() {
     assert!(matches!(result, Err(Error::Damaged(_))), "{result:?}");
     assert!(!out.exists());
 }
+
+#[test]
+fn nfr5_an_existing_git_folder_is_left_alone() {
+    use bale_core::formats::{Format, WriteOptions, create};
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("a.zip");
+    let mut writer = create(&path, Format::Zip, &WriteOptions::default()).unwrap();
+    for name in [".git/hooks/pre-commit", "a.txt"] {
+        writer
+            .add(&bale_core::formats::Entry::file(name, 1), &mut &b"x"[..])
+            .unwrap();
+    }
+    writer.finish().unwrap();
+    let target = tmp.path().join("repo");
+    std::fs::create_dir_all(target.join(".git")).unwrap();
+
+    let report = bale_core::extract::extract(
+        bale_core::formats::open(&path, None).unwrap().as_mut(),
+        1,
+        &target,
+        &bale_core::extract::Selection::All,
+        &bale_core::safety::Limits::default(),
+        &mut |_| unreachable!("nothing to ask about"),
+        &bale_core::control::Control::default(),
+    )
+    .unwrap();
+
+    assert_eq!(report.written, 1);
+    assert_eq!(report.skipped.len(), 1);
+    assert!(target.join("a.txt").exists() && !target.join(".git/hooks").exists());
+}

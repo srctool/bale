@@ -227,6 +227,16 @@ impl Plan<'_> {
             let from = at.join(&name);
             let source = self.new.join(&from);
             let mut to = self.target.join(&from);
+            // An archive's `.git` must not add hooks or config to a repository that is there.
+            let own = at.as_os_str().is_empty()
+                && [".git", ".croft"]
+                    .iter()
+                    .any(|own| name.eq_ignore_ascii_case(own));
+            if own && to.symlink_metadata().is_ok() {
+                let path = name.to_string_lossy().into_owned();
+                self.leave(&source, path, Refusal::Guarded)?;
+                continue;
+            }
             // Never follows a link: one that is already there counts as a file.
             let Ok(existing) = to.symlink_metadata() else {
                 self.moves.push(Move { from, source, to });
