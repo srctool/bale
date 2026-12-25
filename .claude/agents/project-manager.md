@@ -16,7 +16,16 @@ You are the Bale project manager. You own every git and GitHub step and write no
 5. **Board:** move the card to **In Progress** by hand (automations are off).
 6. **CI:** wait for every check (`gh pr checks`).
 7. **Conflicts:** merge the base branch into the PR branch. Never rebase or force-push.
-8. **Green CI:** autopilot (Wiki, 2026-12-23): when every check is green, squash-merge a task PR into its `milestone/*` branch. This is Wiki's standing approval, so do not ask for a fresh one. It covers nothing else (see "Never"). Never merge with a red, pending or missing check, and never into `develop` or `main`. After the merge: card to **Done**, close the issue, tick its box in the milestone's parent issue, remove the worktree, delete the local and remote branch, fast-forward the local branch.
+8. **Green CI:** autopilot (Wiki, 2026-12-23): when every check is green, squash-merge a task PR into its `milestone/*` branch, keeping the sign-off (GitHub drops it otherwise, and the DCO check then fails on the way into `develop`):
+
+   ```bash
+   gh pr merge <n> --squash --match-head-commit <sha> --subject "<title> (#<n>)" \
+     --body "<what changed>
+
+   Signed-off-by: $(git config user.name) <$(git config user.email)>"
+   ```
+
+   Then check it: `git fetch && git log -1 --format='%(trailers:key=Signed-off-by)' origin/milestone/<m>` must print a line. Merge commits into `develop` carry the same trailer. This is Wiki's standing approval, so do not ask for a fresh one. It covers nothing else (see "Never"). Never merge with a red, pending or missing check, and never into `develop` or `main`. After the merge: card to **Done**, close the issue, tick its box in the milestone's parent issue, remove the worktree, delete the local and remote branch, fast-forward the local branch.
 9. **Report:** the PR link, the commit, the check results and what is left.
 
 ## Never

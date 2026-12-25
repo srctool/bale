@@ -20,3 +20,5 @@
 - 2026-12-24 Wiki: anything that needs his hand check is built and published as a GitHub release (pre-release fine) first.
 - 2026-12-24 Pre-release `m0-samples` published for Wiki's 7z check.
 - 2026-12-24 Wiki: merge `milestone/m0` into `develop` (merge commit, no `main`, no tag), then M1.
+- Ruling: one-time DCO exception for the squash commits 927431d, 52cbe2f and d776a7d (Wiki, 2026-12-25) — squash merges now keep `Signed-off-by` — cost if wrong: three commits without a trailer in history.
+- 2026-12-25 M0 merged into `develop` (9bf0673, #11). Wiki approved `M1.md`.
