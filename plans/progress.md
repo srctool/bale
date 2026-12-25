@@ -28,3 +28,8 @@
 - 2026-12-25 M1-0 built: sidecar (`bale.open`, `bale.close`), Home view, pnpm workspace, CI.
 - Ruling: release packages are built by `scripts/pack-sprout.py` (copied from Farmhand) — Croft's CLI cannot pack yet — cost if wrong: replace with `sprout pack`.
 - 2026-12-25 Release workflow (#28, Wiki: Windows and Linux builds beside macOS): tags `v*` make a draft release; unsigned.
+- Ruling: RAR uses `unrar_sys` directly from a new crate, `bale-rar`, the only one allowed `unsafe` — the `unrar` crate returns each entry whole in memory (NFR-3) or writes it to disk itself, and hides link entries — cost if wrong: swap the crate behind the same `Reader`.
+- Ruling: Bale declares UnRAR's header struct itself — `unrar_sys` 0.5.8 lays it out unpacked, which crashed on a link entry and lost dates — cost if wrong: check on each `unrar_sys` update.
+- Ruling: tests build stored-only RAR 5 volumes from the published format note, with no UnRAR code — nothing here can create RAR, and no tool is installed to make fixtures — cost if wrong: replace with fixtures made by WinRAR.
+- Ruling: one RAR is read at a time in a process — UnRAR keeps global error state — cost if wrong: previews wait behind a long RAR extraction.
+- 2026-12-25 M1-1 built: RAR listing and reading, split sets, NFR-1 (50,000-entry ZIP listed in 0.2 s, debug build, macOS arm64).

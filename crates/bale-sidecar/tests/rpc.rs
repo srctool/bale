@@ -5,6 +5,9 @@
 
 //! The sidecar as Croft drives it: framed JSON-RPC, with this test playing the host.
 
+#[path = "../../bale-core/tests/common/rar5.rs"]
+mod rar5;
+
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -184,4 +187,38 @@ async fn fr1_close_forgets_the_archive() {
         .unwrap_err();
 
     assert_eq!(error["code"], -32002);
+}
+
+#[tokio::test]
+async fn fr1_a_rar_set_reports_its_parts_and_names_a_missing_one() {
+    let tmp = tempfile::tempdir().unwrap();
+    let whole = b"halohalo";
+    let mut size = 0;
+    for n in 0..2 {
+        let half = rar5::Item {
+            data: &whole[n * 4..n * 4 + 4],
+            split_before: n == 1,
+            split_after: n == 0,
+            ..rar5::Item::file("a.txt", whole)
+        };
+        let volume = rar5::archive(&[half], Some(n as u64), n == 0);
+        size += volume.len();
+        std::fs::write(tmp.path().join(format!("a.part{}.rar", n + 1)), volume).unwrap();
+    }
+    let mut host = Host::start();
+    host.path = Some(tmp.path().join("a.part2.rar"));
+
+    let got = host.call("bale.open", json!({"path": URI})).await.unwrap();
+    assert_eq!(got["format"], "rar");
+    assert_eq!(got["parts"], 2);
+    assert_eq!(got["packedSize"], size);
+    assert_eq!(got["entries"], 1);
+
+    std::fs::remove_file(tmp.path().join("a.part1.rar")).unwrap();
+    let error = host
+        .call("bale.open", json!({"path": URI}))
+        .await
+        .unwrap_err();
+    assert_eq!(error["code"], -32013);
+    assert_eq!(error["data"]["code"], "bale-open-volume-missing");
 }

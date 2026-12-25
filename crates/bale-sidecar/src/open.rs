@@ -80,13 +80,22 @@ fn summarise(path: &Path, password: Option<String>) -> bale_core::Result<Summary
         .iter()
         .filter(|e| e.kind == EntryKind::File)
         .try_fold(0_u64, |sum, e| e.size.map(|size| sum.saturating_add(size)));
+    // A split set is every part of it, and its size is theirs together.
+    let volumes = reader.volumes();
+    let packed_size = if volumes.is_empty() {
+        std::fs::metadata(path)?.len()
+    } else {
+        volumes.iter().try_fold(0, |sum, part| {
+            std::fs::metadata(part).map(|m| sum + m.len())
+        })?
+    };
     Ok(Summary {
         archive_id: String::new(),
         format: name(reader.format()),
-        parts: 1,
+        parts: u32::try_from(volumes.len().max(1)).unwrap_or(u32::MAX),
         encrypted: password.is_some() || entries.iter().any(|e| e.encrypted),
         total_size,
-        packed_size: std::fs::metadata(path)?.len(),
+        packed_size,
         entries: entries.len(),
         comment: None,
     })
@@ -102,6 +111,7 @@ fn name(format: Format) -> &'static str {
     match format {
         Format::Zip => "zip",
         Format::SevenZ => "7z",
+        Format::Rar => "rar",
         Format::Tar(None) => "tar",
         Format::Tar(Some(Codec::Gzip)) => "tar.gz",
         Format::Tar(Some(Codec::Bzip2)) => "tar.bz2",
