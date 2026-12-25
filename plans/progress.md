@@ -42,3 +42,11 @@
 - Ruling: compressed TAR is read to the end of its codec stream, past the TAR end marker — otherwise the gzip or zstd checksum is never checked — cost if wrong: junk appended after the marker is also decompressed, which cancel does not reach.
 - Ruling: `.tar.zst` and `.zst` written by Bale carry a checksum — without one damage is silent — cost if wrong: four bytes a file.
 - 2026-12-25 M1-6 built in `.worktree/m1-6-test`.
+- 2026-12-26 Wiki: run M1 on autopilot until the next GitHub release, including merges into `develop` and `main`, the tag and publishing (pre-release fine); decisions are the Developer's, recorded here. No force-push, rebase, deleting `develop`, or repository settings and secrets.
+- Ruling: M1 needs nothing new from Croft (the approved plan works inside the open project), so Bale does not wait for Croft; the Croft gaps are filed on `srctool/croft` — cost if wrong: the next release narrows less.
+- Ruling: compress never replaces an existing file; it fails with `bale-save-exists` (not in the Protocol note) — the protocol has no overwrite flag — cost if wrong: add a confirmed replace.
+- Ruling: ignore rules are `.gitignore`, `.ignore` and `.git/info/exclude`, with or without a repository, including parent folders; the person's global git ignore is not used; `.git` is kept — cost if wrong: one walker setting.
+- Ruling: two items with the same name are both kept, the later one numbered — cost if wrong: refuse instead.
+- Ruling: the estimate is 40% of the size for files that are not compressed already — no codec is run — cost if wrong: a rough number is rougher.
+- Ruling: the NFR-1 test takes the fastest of three listings — it failed on a loaded machine while passing alone and in CI — cost if wrong: a slow first listing goes unseen.
+- 2026-12-26 M1-8 built in `.worktree/m1-8-compress`.

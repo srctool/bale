@@ -23,6 +23,7 @@ lzma-rust2 = "0.27"
 tar = { version = "0.4", default-features = false }
 sevenz-rust2 = { version = "0.30", default-features = false, features = ["aes256", "bzip2", "compress", "util"] }
 time = "0.3"
+ignore = "0.4"
 thiserror = "2"
 
 [dev-dependencies]
