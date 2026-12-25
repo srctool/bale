@@ -10,14 +10,22 @@ icon = "icon.svg"
 source = "github:srctool/bale"
 
 [sidecar]
-command = "bin/bale-sidecar"
 keepAlive = false
+
+# One binary per target, as a package carries it.
+[sidecar.command]
+aarch64-apple-darwin = "sidecar/aarch64-apple-darwin/bale-sidecar"
+x86_64-apple-darwin = "sidecar/x86_64-apple-darwin/bale-sidecar"
+aarch64-pc-windows-msvc = "sidecar/aarch64-pc-windows-msvc/bale-sidecar"
+x86_64-pc-windows-msvc = "sidecar/x86_64-pc-windows-msvc/bale-sidecar"
+aarch64-unknown-linux-gnu = "sidecar/aarch64-unknown-linux-gnu/bale-sidecar"
+x86_64-unknown-linux-gnu = "sidecar/x86_64-unknown-linux-gnu/bale-sidecar"
 
 [[parts]]
 id = "browse"
 required = true
 memory = { views = "60MB", sidecar = "80MB" }
-permissions = { fs = { read = ["project"] } }
+permissions = { fs = { read = ["project"], write = ["project"], direct = ["project"] }, secrets = ["archive-passwords"] }
 
 [[parts]]
 id = "compress"
@@ -27,3 +35,13 @@ id = "edit"
 
 [[parts]]
 id = "rar"
+
+[[contributes.views]]
+id = "home"
+part = "browse"
+area = "main"
+title = "Bale"
+entry = "views/home/dist/index.html"
+
+[workbench]
+layout = ["main:home"]

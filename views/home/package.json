@@ -1,0 +1,16 @@
+{
+  "name": "@srctool/bale-home",
+  "version": "0.0.0",
+  "license": "MPL-2.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build",
+    "test": "tsc -p tsconfig.json && node --test \"build/**/*.test.js\""
+  },
+  "dependencies": {
+    "@srctool/bale-shared": "workspace:*",
+    "@srctool/sprout": "https://github.com/srctool/croft/releases/download/v0.8.1/srctool-sprout-0.8.1.tgz",
+    "lit": "^3.3.3"
+  }
+}
