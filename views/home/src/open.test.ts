@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import type { Host } from "@srctool/bale-shared";
 import { createSidecar, RpcError } from "@srctool/sprout/node";
 
+import { run as listPage } from "./archive/effects.js";
 import { list, run } from "./effects.js";
 import { initial, update } from "./state.js";
 
@@ -77,8 +78,25 @@ test("fr1 opens a listed archive through the sidecar", async () => {
   assert.ok(action);
   [state] = update(chosen, action);
   assert.equal(state.error, null);
-  assert.equal(state.opened?.summary.format, "zip");
-  assert.equal(state.opened?.summary.entries, 0);
+  const tab = state.tabs[0];
+  assert.ok(tab);
+  assert.equal(tab.summary.format, "zip");
+  assert.equal(state.active, tab.summary.archiveId);
+  const page = await listPage(host, {
+    type: "fetch",
+    query: 1,
+    params: {
+      archiveId: tab.summary.archiveId,
+      dir: "",
+      sort: "name",
+      filter: "",
+      from: 0,
+      count: 200,
+    },
+  });
+  assert.deepEqual(page, { type: "page", query: 1, from: 0, entries: [], total: 0 });
+  // Choosing it again shows the tab instead of opening it twice.
+  assert.deepEqual(update(state, { type: "chosen", item })[1], []);
 });
 
 test("fr1 shows why an archive cannot be read", async () => {

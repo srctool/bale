@@ -4,12 +4,14 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::SystemTime;
 
 use bale_core::formats::{self, Codec, EntryKind, Format};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use srctool_sprout::{Context, ErrorCode, RpcError};
 
+use crate::list::Tree;
 use crate::resolve::resolve;
 use crate::rpc_error::rpc_error;
 
@@ -29,6 +31,42 @@ pub struct Opened {
     pub path: PathBuf,
     pub uri: String,
     pub password: Option<String>,
+    listing: Cache,
+}
+
+/// The folder tree of an archive as it was when the file looked like `Stamp`.
+type Cache = Arc<Mutex<Option<(Stamp, Arc<Tree>)>>>;
+
+#[derive(Clone, Copy, PartialEq)]
+struct Stamp(u64, Option<SystemTime>);
+
+fn stamp(path: &Path) -> std::io::Result<Stamp> {
+    let meta = std::fs::metadata(path)?;
+    Ok(Stamp(meta.len(), meta.modified().ok()))
+}
+
+/// The archive's folders, read again if the file changed since it was last read.
+pub async fn read_entries(archives: &Archives, id: &str) -> Result<Arc<Tree>, RpcError> {
+    let opened = archives.get(id)?;
+    tokio::task::spawn_blocking(move || {
+        let mut cache = opened
+            .listing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let now = stamp(&opened.path)?;
+        if let Some((then, tree)) = cache.as_ref()
+            && *then == now
+        {
+            return Ok(Arc::clone(tree));
+        }
+        let mut reader = formats::open(&opened.path, opened.password.as_deref())?;
+        let tree = Arc::new(Tree::new(&reader.entries()?));
+        *cache = Some((now, Arc::clone(&tree)));
+        Ok(tree)
+    })
+    .await
+    .map_err(|_| RpcError::new(ErrorCode::InternalError))?
+    .map_err(|e: bale_core::Error| rpc_error(&e))
 }
 
 impl Archives {
@@ -81,7 +119,7 @@ pub async fn open(
     let read = path.clone();
     // Reading an archive blocks, and a compressed TAR is read to its end to be listed.
     let password = params.password.clone();
-    let mut summary = tokio::task::spawn_blocking(move || summarise(&read, password))
+    let (mut summary, tree) = tokio::task::spawn_blocking(move || summarise(&read, password))
         .await
         .map_err(|_| RpcError::new(ErrorCode::InternalError))?
         .map_err(|e| rpc_error(&e))?;
@@ -89,11 +127,16 @@ pub async fn open(
         path,
         uri: params.path,
         password: params.password,
+        listing: Arc::new(Mutex::new(Some(tree))),
     });
     Ok(summary)
 }
 
-fn summarise(path: &Path, password: Option<String>) -> bale_core::Result<Summary> {
+type Summarised = (Summary, (Stamp, Arc<Tree>));
+
+fn summarise(path: &Path, password: Option<String>) -> bale_core::Result<Summarised> {
+    // Before reading, so a file changed meanwhile is read again.
+    let seen = stamp(path)?;
     let mut reader = formats::open(path, password.as_deref())?;
     let entries = reader.entries()?;
     // Single compressed files do not say how large they unpack to.
@@ -110,7 +153,8 @@ fn summarise(path: &Path, password: Option<String>) -> bale_core::Result<Summary
             std::fs::metadata(part).map(|m| sum + m.len())
         })?
     };
-    Ok(Summary {
+    let tree = Arc::new(Tree::new(&entries));
+    let summary = Summary {
         archive_id: String::new(),
         format: name(reader.format()),
         parts: u32::try_from(volumes.len().max(1)).unwrap_or(u32::MAX),
@@ -119,7 +163,8 @@ fn summarise(path: &Path, password: Option<String>) -> bale_core::Result<Summary
         packed_size,
         entries: entries.len(),
         comment: None,
-    })
+    };
+    Ok((summary, (seen, tree)))
 }
 
 fn name(format: Format) -> &'static str {

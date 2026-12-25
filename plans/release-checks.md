@@ -3,3 +3,5 @@
 Run these on the release build. The same list goes into the release notes.
 
 - A long job shows in Croft's status bar with progress, and its Cancel stops it and leaves no files.
+- A large ZIP (2 GB, or tens of thousands of files) opens in under a second and its list scrolls smoothly (AC-1).
+- The archive tab follows the field's colors, in light and dark.

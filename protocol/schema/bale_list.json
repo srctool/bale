@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "bale.list",
+  "params": {
+    "type": "object",
+    "required": ["archiveId"],
+    "additionalProperties": false,
+    "properties": {
+      "archiveId": {
+        "type": "string"
+      },
+      "dir": {
+        "type": "string"
+      },
+      "sort": {
+        "type": "string"
+      },
+      "filter": {
+        "type": "string"
+      },
+      "from": {
+        "type": "integer"
+      },
+      "count": {
+        "type": "integer"
+      }
+    }
+  },
+  "result": {
+    "type": "object",
+    "required": ["entries", "total"],
+    "properties": {
+      "entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["path", "isDir", "size", "packed", "modified", "encrypted"],
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "isDir": {
+              "type": "boolean"
+            },
+            "size": {
+              "type": ["integer", "null"]
+            },
+            "packed": {
+              "type": ["integer", "null"]
+            },
+            "modified": {
+              "type": ["integer", "null"]
+            },
+            "encrypted": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "total": {
+        "type": "integer"
+      }
+    }
+  }
+}
