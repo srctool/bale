@@ -33,3 +33,9 @@
 - Ruling: tests build stored-only RAR 5 volumes from the published format note, with no UnRAR code — nothing here can create RAR, and no tool is installed to make fixtures — cost if wrong: replace with fixtures made by WinRAR.
 - Ruling: one RAR is read at a time in a process — UnRAR keeps global error state — cost if wrong: previews wait behind a long RAR extraction.
 - 2026-12-25 M1-1 built: RAR listing and reading, split sets, NFR-1 (50,000-entry ZIP listed in 0.2 s, debug build, macOS arm64).
+- Ruling: `extract` takes `&Limits` as well as the plan's arguments, and the question callback returns `Reply { answer, apply_to_all }` — the ratio limit is a setting, and "apply to all" has to travel back — cost if wrong: one signature.
+- Ruling: overwrite questions come after unpacking and before anything moves — cancel then leaves every old file untouched — cost if wrong: the question arrives late on a large job.
+- Ruling: a folder in the target is never replaced by a file or link, even on Replace; it is reported as skipped — one click must not delete a tree — cost if wrong: add a confirmed folder replace.
+- Ruling: the expansion ratio is ignored below 1 MiB unpacked — small runs of zeros pass 100x without being a bomb — cost if wrong: one default.
+- Ruling: selected entries keep their full path inside the archive — the plan does not say — cost if wrong: strip the current folder in `extract`.
+- 2026-12-25 M1-5 built in `.worktree/m1-5-extract`.

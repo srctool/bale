@@ -92,6 +92,11 @@ pub trait Reader {
     fn entries(&mut self) -> Result<Vec<Entry>>;
     /// One pass in archive order, so solid 7z and compressed TAR are not re-read per entry.
     fn visit(&mut self, f: &mut Visit<'_>) -> Result<()>;
+    /// Like `visit`, but entries that are not `wanted` may be left out. ZIP leaves them unopened,
+    /// so a locked one asks for no password; a stream has to pass through them anyway.
+    fn visit_wanted(&mut self, _wanted: &dyn Fn(&str) -> bool, f: &mut Visit<'_>) -> Result<()> {
+        self.visit(f)
+    }
 }
 
 pub trait Writer {

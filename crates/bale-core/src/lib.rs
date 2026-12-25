@@ -3,6 +3,7 @@
 
 //! Bale's archive logic: formats, safety and extraction.
 
+pub mod control;
 mod error;
 pub mod extract;
 pub mod formats;
