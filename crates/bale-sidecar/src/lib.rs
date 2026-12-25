@@ -4,24 +4,110 @@
 //! The Bale sidecar: the Protocol note over JSON-RPC. Params are never logged, since some
 //! carry passwords (NFR-5).
 
+mod jobs;
 mod open;
 mod resolve;
 mod rpc_error;
+mod work;
 
 use std::sync::Arc;
 
+use serde::Deserialize;
+use serde_json::Value;
 use srctool_sprout::{Context, Sprout};
 
+pub use crate::jobs::Jobs;
 use crate::open::{Archives, CloseParams, OpenParams};
 
+#[derive(Deserialize)]
+struct Token {
+    token: String,
+}
+
+#[derive(Deserialize)]
+struct Event {
+    topic: String,
+    payload: Value,
+}
+
 pub fn sprout() -> Sprout {
+    sprout_with(Arc::default())
+}
+
+/// `jobs` is the caller's, so it can stop them before the process ends.
+pub fn sprout_with(jobs: Arc<Jobs>) -> Sprout {
     let archives = Arc::new(Archives::default());
-    let for_close = Arc::clone(&archives);
+
+    // Every handler needs its own handles to what they share.
+    macro_rules! share {
+        (|$ctx:ident, $params:ident : $type:ty, $($name:ident),*| $body:expr) => {{
+            $(let $name = Arc::clone(&$name);)*
+            move |$ctx: Context, $params: $type| {
+                $(let $name = Arc::clone(&$name);)*
+                $body
+            }
+        }};
+    }
+
     Sprout::new()
-        .method("bale.open", move |ctx: Context, params: OpenParams| {
-            open::open(ctx, params, Arc::clone(&archives))
+        .method(
+            "bale.open",
+            share!(|ctx, p: OpenParams, archives| open::open(ctx, p, archives)),
+        )
+        .method(
+            "bale.close",
+            share!(|_c, p: CloseParams, archives| open::close(p, archives)),
+        )
+        .method(
+            "bale.extract",
+            share!(
+                |ctx, p: work::ExtractParams, archives, jobs| work::start_extract(
+                    ctx, p, archives, jobs
+                )
+            ),
+        )
+        .method(
+            "bale.test",
+            share!(|ctx, p: work::TestParams, archives, jobs| work::start_test(
+                ctx, p, archives, jobs
+            )),
+        )
+        .method(
+            "bale.compress",
+            share!(|ctx, p: work::CompressParams, jobs| work::start_compress(ctx, p, jobs)),
+        )
+        .method("bale.estimate", |ctx: Context, p: work::CompressParams| {
+            work::estimate(ctx, p)
         })
-        .method("bale.close", move |_: Context, params: CloseParams| {
-            open::close(params, Arc::clone(&for_close))
+        .method(
+            "bale.job.cancel",
+            share!(|_c, p: work::CancelParams, jobs| work::cancel(p, jobs)),
+        )
+        .method(
+            "bale.job.answer",
+            share!(|_c, p: work::AnswerParams, jobs| work::answer(p, jobs)),
+        )
+        .notification(
+            "jobs.cancel",
+            share!(|_c, p: Token, jobs| async move { jobs.cancel_token(&p.token) }),
+        )
+        .notification(
+            "events.event",
+            share!(|_c, p: Event, jobs| async move {
+                let Some(id) = p.payload["id"].as_str() else {
+                    return;
+                };
+                match p.topic.as_str() {
+                    "project.closed" => jobs.cancel_project(id),
+                    "project.activated" => jobs.cancel_others(id),
+                    _ => {}
+                }
+            }),
+        )
+        .on_initialized(|ctx: Context| async move {
+            for topic in ["project.closed", "project.activated"] {
+                let params = serde_json::json!({ "topic": topic });
+                let _: Result<Value, _> = ctx.client.call("events.subscribe", &params).await;
+            }
         })
 }

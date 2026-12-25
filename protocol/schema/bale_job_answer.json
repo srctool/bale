@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "bale.job.answer",
+  "params": {
+    "type": "object",
+    "required": ["jobId", "questionId", "answer"],
+    "additionalProperties": false,
+    "properties": {
+      "jobId": {
+        "type": "string"
+      },
+      "questionId": {
+        "type": "string"
+      },
+      "answer": {
+        "type": "string"
+      },
+      "applyToAll": {
+        "type": "boolean"
+      }
+    }
+  },
+  "result": {
+    "type": "null"
+  }
+}

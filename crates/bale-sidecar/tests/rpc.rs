@@ -8,102 +8,11 @@
 #[path = "../../bale-core/tests/common/rar5.rs"]
 mod rar5;
 
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+mod common;
 
-use bale_core::formats::{Entry, Format, WriteOptions, create};
-use serde_json::{Value, json};
-use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream};
-
-struct Host {
-    pipe: DuplexStream,
-    next: u64,
-    /// What `fs.localPath` answers: a file, or a refusal.
-    path: Option<PathBuf>,
-}
-
-impl Host {
-    fn start() -> Self {
-        let (ours, theirs) = tokio::io::duplex(1 << 16);
-        let (read, write) = tokio::io::split(theirs);
-        tokio::spawn(bale_sidecar::sprout().serve(read, write));
-        Self {
-            pipe: ours,
-            next: 0,
-            path: None,
-        }
-    }
-
-    async fn send(&mut self, message: &Value) {
-        let body = message.to_string();
-        let framed = format!("Content-Length: {}\r\n\r\n{body}", body.len());
-        self.pipe.write_all(framed.as_bytes()).await.unwrap();
-    }
-
-    async fn receive(&mut self) -> Value {
-        let mut head = Vec::new();
-        while !head.ends_with(b"\r\n\r\n") {
-            head.push(self.pipe.read_u8().await.unwrap());
-        }
-        let head = String::from_utf8(head).unwrap();
-        let length = head
-            .lines()
-            .find_map(|l| l.strip_prefix("Content-Length: "))
-            .unwrap();
-        let mut body = vec![0; length.trim().parse().unwrap()];
-        self.pipe.read_exact(&mut body).await.unwrap();
-        serde_json::from_slice(&body).unwrap()
-    }
-
-    /// The result, or the error object.
-    async fn call(&mut self, method: &str, params: Value) -> Result<Value, Value> {
-        self.next += 1;
-        let id = self.next;
-        self.send(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))
-            .await;
-        tokio::time::timeout(Duration::from_secs(30), self.answer(id))
-            .await
-            .unwrap()
-    }
-
-    async fn answer(&mut self, id: u64) -> Result<Value, Value> {
-        loop {
-            let message = self.receive().await;
-            if message["method"] == "fs.localPath" {
-                let id = message["id"].clone();
-                let reply = match &self.path {
-                    Some(p) => json!({"jsonrpc": "2.0", "id": id, "result": {"path": p}}),
-                    None => json!({"jsonrpc": "2.0", "id": id,
-                        "error": {"code": -32000, "message": "That address is outside this project."}}),
-                };
-                self.send(&reply).await;
-            } else if message["id"] == id {
-                return match message.get("error") {
-                    Some(error) => Err(error.clone()),
-                    None => Ok(message["result"].clone()),
-                };
-            }
-        }
-    }
-}
-
-fn archive(dir: &Path, name: &str, format: Format, password: Option<&str>) -> PathBuf {
-    let path = dir.join(name);
-    let options = WriteOptions {
-        password: password.map(str::to_string),
-        ..Default::default()
-    };
-    let mut writer = create(&path, format, &options).unwrap();
-    for (entry, data) in [("a.txt", "hello"), ("b.txt", "world!")] {
-        writer
-            .add(&Entry::file(entry, data.len() as u64), &mut data.as_bytes())
-            .unwrap();
-    }
-    writer.finish().unwrap();
-    path
-}
-
-const URI: &str = "croft://local/demo/a.zip";
+use bale_core::formats::Format;
+use common::{Host, URI, archive};
+use serde_json::json;
 
 #[tokio::test]
 async fn fr1_open_reports_format_and_totals() {

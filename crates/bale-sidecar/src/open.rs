@@ -20,7 +20,15 @@ pub struct Archives(Mutex<Open>);
 #[derive(Default)]
 struct Open {
     last: u64,
-    paths: HashMap<String, PathBuf>,
+    archives: HashMap<String, Opened>,
+}
+
+/// An archive a view has open. No `Debug`: it may hold a password (NFR-5).
+#[derive(Clone)]
+pub struct Opened {
+    pub path: PathBuf,
+    pub uri: String,
+    pub password: Option<String>,
 }
 
 impl Archives {
@@ -28,12 +36,20 @@ impl Archives {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn keep(&self, path: PathBuf) -> String {
+    fn keep(&self, opened: Opened) -> String {
         let mut open = self.lock();
         open.last += 1;
         let id = format!("a{}", open.last);
-        open.paths.insert(id.clone(), path);
+        open.archives.insert(id.clone(), opened);
         id
+    }
+
+    pub fn get(&self, id: &str) -> Result<Opened, RpcError> {
+        self.lock()
+            .archives
+            .get(id)
+            .cloned()
+            .ok_or_else(|| RpcError::new(ErrorCode::NotFound))
     }
 }
 
@@ -64,11 +80,16 @@ pub async fn open(
     let path = resolve(&ctx, &params.path).await?;
     let read = path.clone();
     // Reading an archive blocks, and a compressed TAR is read to its end to be listed.
-    let mut summary = tokio::task::spawn_blocking(move || summarise(&read, params.password))
+    let password = params.password.clone();
+    let mut summary = tokio::task::spawn_blocking(move || summarise(&read, password))
         .await
         .map_err(|_| RpcError::new(ErrorCode::InternalError))?
         .map_err(|e| rpc_error(&e))?;
-    summary.archive_id = archives.keep(path);
+    summary.archive_id = archives.keep(Opened {
+        path,
+        uri: params.path,
+        password: params.password,
+    });
     Ok(summary)
 }
 
@@ -128,7 +149,7 @@ pub struct CloseParams {
 }
 
 pub async fn close(params: CloseParams, archives: Arc<Archives>) -> Result<Value, RpcError> {
-    match archives.lock().paths.remove(&params.archive_id) {
+    match archives.lock().archives.remove(&params.archive_id) {
         Some(_) => Ok(Value::Null),
         None => Err(RpcError::new(ErrorCode::NotFound)),
     }

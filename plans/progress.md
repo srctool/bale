@@ -50,3 +50,11 @@
 - Ruling: the estimate is 40% of the size for files that are not compressed already — no codec is run — cost if wrong: a rough number is rougher.
 - Ruling: the NFR-1 test takes the fastest of three listings — it failed on a loaded machine while passing alone and in CI — cost if wrong: a slow first listing goes unseen.
 - 2026-12-26 M1-8 built in `.worktree/m1-8-compress`.
+- Ruling: job events go to the views as `srctool.bale.job.progress`, `.question` and `.done` — Croft topics must start with the sprout's id — cost if wrong: rename.
+- Ruling: `progress` also carries Croft's job `token`, so a view can relay the status bar's Cancel — cost if wrong: one extra field.
+- Ruling: two jobs run at once and the rest wait — memory stays bounded — cost if wrong: one number.
+- Ruling: a job stops when its project closes or another is brought to the front, as the plan's review focus says — cost if wrong: long jobs die on a project switch; narrow it to close only.
+- Ruling: a ratio warning is asked as question kind `ratio` (answer `continue` runs again without the limit), and a locked archive as kind `password` — the Protocol note names the kinds but not the answers — cost if wrong: the view and sidecar change together.
+- Ruling: an existing `.git` or `.croft` at the target is never written into, and neither can be a target or output — Croft guards them in `fs`, not in a path handed to a sidecar — cost if wrong: add a confirmed override.
+- Ruling: TAR and single-file jobs report progress without a total — listing a stream first would read it twice — cost if wrong: no time estimate for them.
+- 2026-12-26 M1-9 built in `.worktree/m1-9-jobs`.
