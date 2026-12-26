@@ -8,3 +8,6 @@ Run these on the release build. The same list goes into the release notes.
 - Open a locked ZIP, 7z and RAR in Croft with Remember password ticked: the next open does not ask, the password shows in Keychain Access under Croft, and Forget password removes it.
 - Click a picture and a text file inside an archive in Croft: both preview, and nothing new appears in the project (AC-1).
 - Open a file from inside an archive (double-click or Open): it opens in Tend or Bloom; after closing the tab, `.bale-temp/` no longer holds it.
+- Home, Compress…: add a folder, set a password on a ZIP and on a 7z, Create; the archive appears and opens in another tool (7-Zip or macOS Archive Utility for ZIP).
+- Extract all twice: the second time asks about each file; Skip, Keep both, Replace and Apply to all do what they say.
+- Choosing TAR in New archive turns the password box off and says why.

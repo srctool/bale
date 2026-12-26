@@ -22,6 +22,8 @@ export class BaleArchive extends LitElement {
     :host { display: flex; flex-direction: column; min-height: 0; flex: 1; }
     button, input { font: inherit; color: inherit; }
     button { background: none; border: 0; padding: 4px 6px; cursor: pointer; }
+    .actions { display: flex; gap: 8px; padding: 0 8px; }
+    .actions button { border: 1px solid var(--camo-color-outline-variant, #8884); border-radius: 4px; }
     .bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 8px; }
     nav { display: flex; flex-wrap: wrap; align-items: center; }
     input {
@@ -199,7 +201,20 @@ export class BaleArchive extends LitElement {
   override render() {
     const { total, filter, dir, rows, error, selected } = this.state;
     const { first, end } = this.#window();
+    const act = (name: "extract" | "test", paths: string[] | null = null) =>
+      this.dispatchEvent(new CustomEvent(name, { detail: paths }));
     return html`
+      <div class="actions">
+        <button @click=${() => act("extract")}>${en.extractAll}</button>
+        ${
+          selected.size
+            ? html`<button @click=${() => act("extract", this.selection)}>
+                ${en.extractSelected(selected.size)}
+              </button>`
+            : null
+        }
+        <button @click=${() => act("test")}>${en.test}</button>
+      </div>
       <div class="bar">
         ${this.#path()}
         <span role="status">${selected.size ? en.selected(selected.size) : ""}</span>
