@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Bale contributors
 
-import { bytes, en, type Host } from "@srctool/bale-shared";
+import { bytes, en, type Host, type Row } from "@srctool/bale-shared";
 import { css, html, LitElement } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 
 import "./archive/archive.js";
 import "./password.js";
+import "./preview.js";
 import { list, run } from "./effects.js";
 import { type Action, type Item, initial, type State, type Tab, update } from "./state.js";
 
@@ -26,7 +27,10 @@ export class BaleHome extends LitElement {
     .tab { display: flex; align-items: center; border-bottom: 2px solid transparent; }
     .tab[data-active] { border-color: var(--camo-color-primary, Highlight); }
     main { padding: 16px; overflow: auto; }
+    .split { display: flex; flex: 1; min-height: 0; }
+    .split[hidden] { display: none; }
     bale-archive[hidden] { display: none; }
+    bale-preview { width: 30%; min-width: 14em; }
     ul { list-style: none; padding: 0; }
     .about { padding: 4px 8px; color: var(--camo-color-on-surface-variant, GrayText); }
     [role="alert"] { color: var(--camo-color-error, #b3261e); padding: 0 8px; }
@@ -137,6 +141,17 @@ export class BaleHome extends LitElement {
     </p>`;
   }
 
+  #preview({ summary }: Tab) {
+    const { focused } = this.state;
+    const { archiveId } = summary;
+    return html`<bale-preview
+      .host=${this.#host}
+      .archiveId=${archiveId}
+      .row=${focused?.archiveId === archiveId ? focused.row : null}
+      @unlock=${() => this.#dispatch({ type: "unlock", archiveId })}
+    ></bale-preview>`;
+  }
+
   #prompt() {
     const { prompt } = this.state;
     if (!prompt) return null;
@@ -157,16 +172,21 @@ export class BaleHome extends LitElement {
       ${error ? html`<p role="alert">${error}</p>` : null}
       ${shown ? this.#about(shown) : this.#home()}
       ${this.#prompt()}
-      ${repeat(
-        tabs,
-        (t) => t.summary.archiveId,
-        // Kept while hidden, so a tab is where it was left.
-        (t) => html`<bale-archive
-          .host=${this.#host}
-          .archiveId=${t.summary.archiveId}
-          ?hidden=${t.summary.archiveId !== active}
-        ></bale-archive>`,
-      )}
+      <div class="split" ?hidden=${!shown}>
+        ${repeat(
+          tabs,
+          (t) => t.summary.archiveId,
+          // Kept while hidden, so a tab is where it was left.
+          (t) => html`<bale-archive
+            .host=${this.#host}
+            .archiveId=${t.summary.archiveId}
+            ?hidden=${t.summary.archiveId !== active}
+            @focus-entry=${(e: CustomEvent<Row>) =>
+              this.#dispatch({ type: "focus", archiveId: t.summary.archiveId, row: e.detail })}
+          ></bale-archive>`,
+        )}
+        ${shown ? this.#preview(shown) : null}
+      </div>
     `;
   }
 }

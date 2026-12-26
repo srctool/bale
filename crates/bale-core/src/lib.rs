@@ -5,6 +5,7 @@
 
 pub mod compress;
 pub mod control;
+pub mod entry;
 mod error;
 pub mod extract;
 pub mod formats;

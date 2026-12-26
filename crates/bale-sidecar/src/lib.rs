@@ -4,6 +4,7 @@
 //! The Bale sidecar: the Protocol note over JSON-RPC. Params are never logged, since some
 //! carry passwords (NFR-5).
 
+mod entry;
 mod jobs;
 mod list;
 mod open;
@@ -67,6 +68,10 @@ pub fn sprout_with(jobs: Arc<Jobs>) -> Sprout {
         .method(
             "bale.list",
             share!(|_c, p: list::ListParams, archives| list::list(p, archives)),
+        )
+        .method(
+            "bale.entry.stream",
+            share!(|ctx, p: entry::StreamParams, archives| entry::stream(ctx, p, archives)),
         )
         .method(
             "bale.extract",

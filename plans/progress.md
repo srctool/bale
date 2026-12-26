@@ -68,3 +68,5 @@
 - Ruling: a kept password that stops working is deleted at once; a locked ZIP then opens showing its names, with Unlock — its names need no password — cost if wrong: always prompt on open.
 - Ruling: a password is checked by reading the smallest locked file — ZIP, 7z and RAR do not all refuse a wrong one at open — cost if wrong: a slow first open when every locked file is large.
 - 2026-12-26 M1-7 built in `.worktree/m1-7-passwords`.
+- Ruling: a preview shows images up to 10 MiB whole and the first 256 KiB of anything else that has no NUL byte; `bale.entry.stream` never sends more than 16 MiB — a preview is a look, opening is M1-4 — cost if wrong: change the caps.
+- 2026-12-26 M1-3 built in `.worktree/m1-3-preview`.

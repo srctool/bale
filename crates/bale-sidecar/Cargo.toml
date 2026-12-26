@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 bale-core = { path = "../bale-core" }
+base64 = "0.22"
 # Croft's sidecar SDK, at the tag CI validates the manifest with.
 croft-protocol = { git = "https://github.com/srctool/croft", tag = "v0.8.1" }
 srctool-sprout = { git = "https://github.com/srctool/croft", tag = "v0.8.1" }
