@@ -8,6 +8,7 @@ use std::io::{self, Read};
 use std::sync::atomic::Ordering;
 
 use crate::control::Control;
+use crate::entry::only;
 use crate::extract::damaged;
 use crate::formats::{Entry, EntryKind, Reader};
 use crate::{Error, Result};
@@ -23,22 +24,12 @@ pub fn check_password(reader: &mut dyn Reader) -> Result<()> {
     let Some(probe) = locked else {
         return Ok(());
     };
-    let mut read = None;
-    let result = reader.visit_wanted(&|name| name == probe.path, &mut |entry, data| {
-        if entry.path != probe.path {
-            return Ok(());
-        }
-        read = Some(io::copy(data, &mut io::sink()).is_ok());
-        // That is all that was needed.
-        Err(Error::Cancelled)
-    });
-    match read {
-        Some(true) => Ok(()),
-        Some(false) => Err(Error::PasswordWrong),
-        // A wrong password reads as garbage in a solid archive, before the file is reached.
-        None => match result.map_err(damaged) {
-            Err(Error::Damaged(_)) => Err(Error::PasswordWrong),
-            other => other,
+    match only(reader, &probe.path, |data| io::copy(data, &mut io::sink())) {
+        Ok(_) => Ok(()),
+        // A wrong password reads as garbage, in a solid archive before the file is reached.
+        Err(error) => match damaged(error) {
+            Error::Damaged(_) | Error::Io(_) => Err(Error::PasswordWrong),
+            other => Err(other),
         },
     }
 }

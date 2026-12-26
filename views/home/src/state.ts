@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Bale contributors
 
 // Event → Action → State + Effect (AGENTS.md §6).
-import type { Summary } from "@srctool/bale-shared";
+import type { Row, Summary } from "@srctool/bale-shared";
 
 export interface Item {
   name: string;
@@ -23,6 +23,8 @@ export interface State {
   /** The open archive shown, by id; `null` is Home. */
   active: string | null;
   opening: string | null;
+  /** The entry to preview, of the archive it is in. */
+  focused: { archiveId: string; row: Row } | null;
   /** The password being asked for; `replaces` is the open tab it unlocks. */
   prompt: { item: Item; wrong: boolean; replaces?: string | undefined } | null;
   error: string | null;
@@ -37,6 +39,7 @@ export type Action =
   | { type: "unlock"; archiveId: string }
   | { type: "submit"; password: string; remember: boolean }
   | { type: "dismiss" }
+  | { type: "focus"; archiveId: string; row: Row }
   | { type: "forget"; archiveId: string }
   | { type: "show"; archiveId: string | null }
   | { type: "closed"; archiveId: string }
@@ -59,6 +62,7 @@ export const initial: State = {
   tabs: [],
   active: null,
   opening: null,
+  focused: null,
   prompt: null,
   error: null,
 };
@@ -108,6 +112,8 @@ export function update(state: State, action: Action): [State, Effect[]] {
         [{ type: "open", item, password, remember, replaces }],
       ];
     }
+    case "focus":
+      return [{ ...state, focused: { archiveId: action.archiveId, row: action.row } }, []];
     case "dismiss":
       return [{ ...state, prompt: null }, []];
     case "forget": {

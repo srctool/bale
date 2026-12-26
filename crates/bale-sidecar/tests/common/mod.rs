@@ -126,6 +126,7 @@ impl Host {
                 self.secrets.insert(name, value);
                 json!({"jsonrpc": "2.0", "id": id, "result": null})
             }
+            "streams.open" => json!({"jsonrpc": "2.0", "id": id, "result": {"streamId": "s1"}}),
             "jobs.start" => json!({"jsonrpc": "2.0", "id": id, "result": {"token": "t1"}}),
             _ => {
                 if method == "events.publish" {
@@ -186,6 +187,17 @@ impl Host {
                         return (name.to_string(), payload);
                     }
                 }
+                self.step().await;
+            }
+        })
+        .await
+        .unwrap()
+    }
+
+    /// Plays the host until the sidecar has made this request.
+    pub async fn until(&mut self, method: &str) {
+        tokio::time::timeout(Duration::from_secs(60), async {
+            while self.seen(method).is_empty() {
                 self.step().await;
             }
         })
