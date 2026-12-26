@@ -1,7 +1,7 @@
 # Bale's manifest. Reference: Croft's Plugin Model; essentials in the design note "05 - Development".
 id = "srctool.bale"
 name = "Bale"
-version = "0.0.0"
+version = "1.0.0-rc.1"
 api = "^0.8"
 license = "MPL-2.0"
 icon = "icon.svg"

@@ -81,3 +81,5 @@
 - 2026-12-26 M1-10 built in `.worktree/m1-10-opener`.
 - Ruling: ZIP times are read and written as this machine's local time, with `chrono` (MIT/Apache-2.0) for the zone — ZIP stores no zone, and every other tool reads it that way — cost if wrong: one function pair. Closes the "read as UTC" finding (#43).
 - Ruling: a view opens an archive again when the sidecar says `bale-archive-gone` (a new data code on NotFound), ids carry the run, and a job says something at least every minute — Croft stops a sidecar after five quiet minutes, which lost open tabs and could point an old id at another archive (#45) — cost if wrong: set `keepAlive` in the manifest instead.
+- Ruling: the first release is `v1.0.0-rc.1`, a GitHub pre-release — the hand checks are still to do — cost if wrong: tag 1.0.0 after them.
+- 2026-12-26 M1-12: AC-1 to AC-4 pass on the macOS package (plans/M1-results.md).
