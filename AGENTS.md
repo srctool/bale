@@ -74,4 +74,4 @@ Croft's git model applies to every sprout.
 | | |
 |---|---|
 | Milestone | **M1 Browse, extract, compress**: `plans/M1.md` (approved). M0 is in `develop` |
-| Next | M1-12. Requirements after M0: `plans/later.md` |
+| Next | 1.0.0-rc.1 is out for Wiki's hand check (`plans/release-checks.md`), then M2. Requirements after M0: `plans/later.md` |
