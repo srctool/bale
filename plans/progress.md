@@ -83,5 +83,5 @@
 - Ruling: a view opens an archive again when the sidecar says `bale-archive-gone` (a new data code on NotFound), ids carry the run, and a job says something at least every minute — Croft stops a sidecar after five quiet minutes, which lost open tabs and could point an old id at another archive (#45) — cost if wrong: set `keepAlive` in the manifest instead.
 - Ruling: the first release is `v1.0.0-rc.1`, a GitHub pre-release — the hand checks are still to do — cost if wrong: tag 1.0.0 after them.
 - 2026-12-26 M1-12: AC-1 to AC-4 pass on the macOS package (plans/M1-results.md).
-- Ruling: `main` did not exist, so it starts at the first commit (f67db2c) and `develop` is merged into it with a merge commit — the git model wants a merge commit, and nothing is released from the old commit — cost if wrong: none, `develop` holds the same history.
+- Ruling: `main` did not exist, so it starts at the M0 merge into `develop` (9bf0673), and `develop` is merged into it with a merge commit — the git model wants a merge commit, and starting at the first commit would have put the three unsigned M0 commits back before the DCO check — cost if wrong: none, `develop` holds the same history.
 - Ruling: the new Dock icon (PR 32) is not in 1.0.0-rc.1 — it is not part of the M1 plan and was not reviewed with it — cost if wrong: it ships in the next pre-release.
