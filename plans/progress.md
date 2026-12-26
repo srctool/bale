@@ -64,3 +64,7 @@
 - Found: ZIP times are read as UTC, though ZIP stores local time; fixed before the release in its own change.
 - 2026-12-26 M1-2 built in `.worktree/m1-2-list`; looked at in a browser against the real sidecar.
 - Ruling: the entry list is our own windowed list, not `@lit-labs/virtualizer` — the library brings in `tslib` (0BSD), a licence AGENTS.md §6 does not name — cost if wrong: add the library.
+- Ruling: `bale.open` and `bale.job.answer` take `remember` (off unless sent; the dialog's box is ticked), and `bale.open` answers `unlocked` and `remembered` — the view has to know whether to offer Unlock and Forget password — cost if wrong: a protocol change in view and sidecar together.
+- Ruling: a kept password that stops working is deleted at once; a locked ZIP then opens showing its names, with Unlock — its names need no password — cost if wrong: always prompt on open.
+- Ruling: a password is checked by reading the smallest locked file — ZIP, 7z and RAR do not all refuse a wrong one at open — cost if wrong: a slow first open when every locked file is large.
+- 2026-12-26 M1-7 built in `.worktree/m1-7-passwords`.

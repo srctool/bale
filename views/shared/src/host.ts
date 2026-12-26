@@ -16,11 +16,27 @@ export interface Summary {
   packedSize: number;
   entries: number;
   comment: string | null;
+  /** Locked, and the password at hand opens it. */
+  unlocked: boolean;
+  /** A password for this archive is kept. */
+  remembered: boolean;
 }
 
-export async function openArchive(host: Host, uri: string): Promise<Summary> {
+export async function openArchive(
+  host: Host,
+  uri: string,
+  password?: string,
+  remember?: boolean,
+): Promise<Summary> {
   return (await host.request("sidecar.call", {
     method: "bale.open",
-    params: { path: uri },
+    params: { path: uri, password, remember },
   })) as Summary;
 }
+
+export async function forgetPassword(host: Host, uri: string): Promise<void> {
+  await host.request("sidecar.call", { method: "bale.forgetPassword", params: { path: uri } });
+}
+
+/** The archive is locked and the password at hand, if any, does not open it. */
+export const isLocked = (error: unknown) => (error as { code?: unknown } | null)?.code === -32012;

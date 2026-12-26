@@ -57,8 +57,15 @@ struct Job {
 
 struct Answer {
     question: u64,
-    value: String,
-    apply_to_all: bool,
+    reply: Reply,
+}
+
+/// What a view answered. No `Debug`: the value may be a password (NFR-5).
+pub struct Reply {
+    pub value: String,
+    pub apply_to_all: bool,
+    /// Keep a password that proves right.
+    pub remember: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -85,6 +92,7 @@ pub struct Worker {
     runtime: tokio::runtime::Handle,
     answers: Receiver<Answer>,
     asked: u64,
+    remember: bool,
 }
 
 impl Worker {
@@ -119,10 +127,21 @@ impl Worker {
         loop {
             self.job.control.check()?;
             match self.answers.recv_timeout(Duration::from_millis(50)) {
-                Ok(a) if a.question == self.asked => return Ok((a.value, a.apply_to_all)),
+                Ok(a) if a.question == self.asked => {
+                    self.remember = a.reply.remember;
+                    return Ok((a.reply.value, a.reply.apply_to_all));
+                }
                 Ok(_) | Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return Err(bale_core::Error::Cancelled),
             }
+        }
+    }
+
+    /// Keeps the password last answered with, if the person asked for that.
+    pub fn keep_if_wanted(&self, uri: &str, password: &str) {
+        if self.remember {
+            self.runtime
+                .block_on(crate::passwords::keep(&self.client, uri, password));
         }
     }
 }
@@ -160,6 +179,7 @@ impl Jobs {
             runtime: tokio::runtime::Handle::current(),
             answers: rx,
             asked: 0,
+            remember: false,
         };
         tokio::spawn(Arc::clone(self).run(worker, title, work));
         id
@@ -267,7 +287,7 @@ impl Jobs {
         }
     }
 
-    pub fn answer(&self, id: &str, question: &str, value: String, apply_to_all: bool) -> bool {
+    pub fn answer(&self, id: &str, question: &str, reply: Reply) -> bool {
         let running = lock(&self.running);
         let Some(job) = running.get(id) else {
             return false;
@@ -275,14 +295,9 @@ impl Jobs {
         let Ok(question) = question.parse() else {
             return false;
         };
-        lock(&job.answers).as_ref().is_some_and(|tx| {
-            tx.send(Answer {
-                question,
-                value,
-                apply_to_all,
-            })
-            .is_ok()
-        })
+        lock(&job.answers)
+            .as_ref()
+            .is_some_and(|tx| tx.send(Answer { question, reply }).is_ok())
     }
 }
 

@@ -17,6 +17,9 @@
       },
       "applyToAll": {
         "type": "boolean"
+      },
+      "remember": {
+        "type": "boolean"
       }
     }
   },

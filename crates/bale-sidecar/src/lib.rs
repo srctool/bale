@@ -7,6 +7,7 @@
 mod jobs;
 mod list;
 mod open;
+mod passwords;
 mod resolve;
 mod rpc_error;
 mod work;
@@ -58,6 +59,10 @@ pub fn sprout_with(jobs: Arc<Jobs>) -> Sprout {
         .method(
             "bale.close",
             share!(|_c, p: CloseParams, archives| open::close(p, archives)),
+        )
+        .method(
+            "bale.forgetPassword",
+            |ctx: Context, p: passwords::ForgetParams| passwords::forget_password(ctx, p),
         )
         .method(
             "bale.list",

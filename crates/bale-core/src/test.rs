@@ -9,8 +9,39 @@ use std::sync::atomic::Ordering;
 
 use crate::control::Control;
 use crate::extract::damaged;
-use crate::formats::{Entry, Reader};
+use crate::formats::{Entry, EntryKind, Reader};
 use crate::{Error, Result};
+
+/// Whether the reader's password opens what is locked: the smallest locked file is read to its
+/// end. ZIP, 7z and RAR do not all say at once that a password is wrong.
+pub fn check_password(reader: &mut dyn Reader) -> Result<()> {
+    let locked = reader
+        .entries()?
+        .into_iter()
+        .filter(|e| e.encrypted && e.kind == EntryKind::File)
+        .min_by_key(|e| e.size);
+    let Some(probe) = locked else {
+        return Ok(());
+    };
+    let mut read = None;
+    let result = reader.visit_wanted(&|name| name == probe.path, &mut |entry, data| {
+        if entry.path != probe.path {
+            return Ok(());
+        }
+        read = Some(io::copy(data, &mut io::sink()).is_ok());
+        // That is all that was needed.
+        Err(Error::Cancelled)
+    });
+    match read {
+        Some(true) => Ok(()),
+        Some(false) => Err(Error::PasswordWrong),
+        // A wrong password reads as garbage in a solid archive, before the file is reached.
+        None => match result.map_err(damaged) {
+            Err(Error::Damaged(_)) => Err(Error::PasswordWrong),
+            other => other,
+        },
+    }
+}
 
 /// The entries that cannot be read back, with why. A wrong password or a cancel is an error of the
 /// whole run, not of an entry.
