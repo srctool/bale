@@ -6,6 +6,7 @@ import { css, html, LitElement } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 
 import "./archive/archive.js";
+import "./password.js";
 import { list, run } from "./effects.js";
 import { type Action, type Item, initial, type State, type Tab, update } from "./state.js";
 
@@ -106,10 +107,46 @@ export class BaleHome extends LitElement {
     </main>`;
   }
 
+  /** What the archive is (FR-7), and what can be done about its password (FR-8). */
   #about({ summary }: Tab) {
-    return `${summary.format} · ${en.entries(summary.entries)} · ${bytes(summary.packedSize)}${
-      summary.encrypted ? ` · ${en.locked}` : ""
-    }`;
+    const { archiveId, format, parts, entries, totalSize, packedSize, comment } = summary;
+    const facts = [
+      format,
+      en.entries(entries),
+      en.sizes(bytes(totalSize), bytes(packedSize)),
+      parts > 1 ? en.parts(parts) : null,
+      summary.encrypted ? (summary.unlocked ? en.unlocked : en.locked) : null,
+      comment,
+    ];
+    return html`<p class="about">
+      ${facts.filter(Boolean).join(" · ")}
+      ${
+        summary.encrypted && !summary.unlocked
+          ? html`<button @click=${() => this.#dispatch({ type: "unlock", archiveId })}>
+              ${en.unlock}
+            </button>`
+          : null
+      }
+      ${
+        summary.remembered
+          ? html`<button @click=${() => this.#dispatch({ type: "forget", archiveId })}>
+              ${en.forgetPassword}
+            </button>`
+          : null
+      }
+    </p>`;
+  }
+
+  #prompt() {
+    const { prompt } = this.state;
+    if (!prompt) return null;
+    return html`<bale-password
+      .name=${prompt.item.name}
+      .wrong=${prompt.wrong}
+      @answer=${(e: CustomEvent<{ password: string; remember: boolean }>) =>
+        this.#dispatch({ type: "submit", ...e.detail })}
+      @dismiss=${() => this.#dispatch({ type: "dismiss" })}
+    ></bale-password>`;
   }
 
   override render() {
@@ -118,7 +155,8 @@ export class BaleHome extends LitElement {
     return html`
       ${this.#tabs()}
       ${error ? html`<p role="alert">${error}</p>` : null}
-      ${shown ? html`<p class="about">${this.#about(shown)}</p>` : this.#home()}
+      ${shown ? this.#about(shown) : this.#home()}
+      ${this.#prompt()}
       ${repeat(
         tabs,
         (t) => t.summary.archiveId,

@@ -5,7 +5,17 @@
     "type": "object",
     "required": ["path"],
     "additionalProperties": false,
-    "properties": { "path": { "type": "string" }, "password": { "type": "string" } }
+    "properties": {
+      "path": {
+        "type": "string"
+      },
+      "password": {
+        "type": "string"
+      },
+      "remember": {
+        "type": "boolean"
+      }
+    }
   },
   "result": {
     "type": "object",
@@ -17,17 +27,41 @@
       "totalSize",
       "packedSize",
       "entries",
-      "comment"
+      "comment",
+      "unlocked",
+      "remembered"
     ],
     "properties": {
-      "archiveId": { "type": "string" },
-      "format": { "type": "string" },
-      "parts": { "type": "integer" },
-      "encrypted": { "type": "boolean" },
-      "totalSize": { "type": ["integer", "null"] },
-      "packedSize": { "type": "integer" },
-      "entries": { "type": "integer" },
-      "comment": { "type": ["string", "null"] }
+      "archiveId": {
+        "type": "string"
+      },
+      "format": {
+        "type": "string"
+      },
+      "parts": {
+        "type": "integer"
+      },
+      "encrypted": {
+        "type": "boolean"
+      },
+      "totalSize": {
+        "type": ["integer", "null"]
+      },
+      "packedSize": {
+        "type": "integer"
+      },
+      "entries": {
+        "type": "integer"
+      },
+      "comment": {
+        "type": ["string", "null"]
+      },
+      "unlocked": {
+        "type": "boolean"
+      },
+      "remembered": {
+        "type": "boolean"
+      }
     }
   }
 }

@@ -62,6 +62,7 @@ dependencies = [
  "croft-protocol",
  "serde",
  "serde_json",
+ "sha2",
  "srctool-sprout",
  "tempfile",
  "tokio",

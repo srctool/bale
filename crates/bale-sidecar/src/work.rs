@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use srctool_sprout::{Context, ErrorCode, RpcError};
 
-use crate::jobs::{Jobs, Outcome, Skipped, Worker};
+use crate::jobs::{Jobs, Outcome, Reply as Answered, Skipped, Worker};
 use crate::open::{Archives, Opened};
 use crate::resolve::{project_of, resolve, resolve_for_change};
 use crate::rpc_error::rpc_error;
@@ -59,12 +59,15 @@ fn is_locked(error: &bale_core::Error) -> bool {
     )
 }
 
-/// Runs `attempt` again with a new password for as long as the archive refuses the old one.
+/// Runs `attempt` again with a new password for as long as the archive refuses the old one. One
+/// that works is held for the open archive, and kept if that was asked for (FR-8).
 fn unlocked<T>(
     worker: &mut Worker,
-    mut password: Option<String>,
+    opened: &Opened,
     mut attempt: impl FnMut(&mut Worker, Option<&str>) -> bale_core::Result<T>,
 ) -> bale_core::Result<T> {
+    let mut password = opened.password();
+    let mut answered = false;
     loop {
         match attempt(worker, password.as_deref()) {
             Err(error) if is_locked(&error) => {
@@ -77,8 +80,23 @@ fn unlocked<T>(
                     return Err(error);
                 }
                 password = Some(answer);
+                answered = true;
             }
-            other => return other,
+            other => {
+                // The ratio is only looked at once the archive has opened.
+                let right = matches!(
+                    other,
+                    Ok(_) | Err(bale_core::Error::Refused(Refusal::Ratio))
+                );
+                if right
+                    && answered
+                    && let Some(password) = password
+                {
+                    worker.keep_if_wanted(&opened.uri, &password);
+                    opened.set_password(password);
+                }
+                return other;
+            }
         }
     }
 }
@@ -115,7 +133,7 @@ fn run_extract(
     let packed = std::fs::metadata(&opened.path)?.len();
     let mut limits = Limits::default();
     loop {
-        let result = unlocked(worker, opened.password.clone(), |worker, password| {
+        let result = unlocked(worker, &opened, |worker, password| {
             let mut reader = formats::open(&opened.path, password)?;
             let selection = paths.clone().map_or(Selection::All, Selection::Paths);
             // A stream format would be read twice to know its totals, so it goes without.
@@ -230,7 +248,7 @@ pub async fn start_test(
     let project = project_of(&opened.uri);
     let title = format!("Testing {}", name_of(&opened.path));
     let job_id = jobs.start(ctx.client.clone(), title, project, move |worker| {
-        let bad = unlocked(worker, opened.password.clone(), |worker, password| {
+        let bad = unlocked(worker, &opened, |worker, password| {
             let mut reader = formats::open(&opened.path, password)?;
             if matches!(reader.format(), Format::Zip | Format::SevenZ | Format::Rar) {
                 let entries = reader.entries()?;
@@ -389,16 +407,17 @@ pub struct AnswerParams {
     answer: String,
     #[serde(default)]
     apply_to_all: bool,
+    #[serde(default)]
+    remember: bool,
 }
 
 pub async fn answer(params: AnswerParams, jobs: Arc<Jobs>) -> Result<Value, RpcError> {
-    let AnswerParams {
-        job_id,
-        question_id,
-        answer,
-        apply_to_all,
-    } = params;
-    if jobs.answer(&job_id, &question_id, answer, apply_to_all) {
+    let reply = Answered {
+        value: params.answer,
+        apply_to_all: params.apply_to_all,
+        remember: params.remember,
+    };
+    if jobs.answer(&params.job_id, &params.question_id, reply) {
         Ok(Value::Null)
     } else {
         Err(RpcError::new(ErrorCode::NotFound))

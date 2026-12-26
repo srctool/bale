@@ -7,11 +7,13 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 
 use bale_core::formats::{self, Codec, EntryKind, Format};
+use bale_core::test::check_password;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use srctool_sprout::{Context, ErrorCode, RpcError};
 
 use crate::list::Tree;
+use crate::passwords;
 use crate::resolve::resolve;
 use crate::rpc_error::rpc_error;
 
@@ -30,11 +32,25 @@ struct Open {
 pub struct Opened {
     pub path: PathBuf,
     pub uri: String,
-    pub password: Option<String>,
+    password: Arc<Mutex<Option<String>>>,
     listing: Cache,
 }
 
 /// The folder tree of an archive as it was when the file looked like `Stamp`.
+impl Opened {
+    pub fn password(&self) -> Option<String> {
+        self.password
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Kept for as long as the archive is open, so it is asked for once (FR-8).
+    pub fn set_password(&self, password: String) {
+        *self.password.lock().unwrap_or_else(PoisonError::into_inner) = Some(password);
+    }
+}
+
 type Cache = Arc<Mutex<Option<(Stamp, Arc<Tree>)>>>;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -59,7 +75,7 @@ pub async fn read_entries(archives: &Archives, id: &str) -> Result<Arc<Tree>, Rp
         {
             return Ok(Arc::clone(tree));
         }
-        let mut reader = formats::open(&opened.path, opened.password.as_deref())?;
+        let mut reader = formats::open(&opened.path, opened.password().as_deref())?;
         let tree = Arc::new(Tree::new(&reader.entries()?));
         *cache = Some((now, Arc::clone(&tree)));
         Ok(tree)
@@ -95,6 +111,9 @@ impl Archives {
 pub struct OpenParams {
     path: String,
     password: Option<String>,
+    /// Keep the password in Croft's secrets store, once it has proved right.
+    #[serde(default)]
+    remember: bool,
 }
 
 #[derive(Serialize)]
@@ -108,6 +127,10 @@ pub struct Summary {
     packed_size: u64,
     entries: usize,
     comment: Option<String>,
+    /// Locked, and the password at hand opens it.
+    unlocked: bool,
+    /// A password for this archive is kept, so it can be forgotten.
+    remembered: bool,
 }
 
 pub async fn open(
@@ -116,20 +139,53 @@ pub async fn open(
     archives: Arc<Archives>,
 ) -> Result<Summary, RpcError> {
     let path = resolve(&ctx, &params.path).await?;
-    let read = path.clone();
-    // Reading an archive blocks, and a compressed TAR is read to its end to be listed.
-    let password = params.password.clone();
-    let (mut summary, tree) = tokio::task::spawn_blocking(move || summarise(&read, password))
-        .await
-        .map_err(|_| RpcError::new(ErrorCode::InternalError))?
-        .map_err(|e| rpc_error(&e))?;
+    let given = params.password.filter(|p| !p.is_empty());
+    let kept = passwords::kept(&ctx.client, &params.path).await;
+    let is_kept = kept.is_some();
+    let mut password = given.clone().or(kept);
+    let mut result = read(&path, password.clone()).await?;
+    let mut remembered = is_kept;
+    // A kept password that no longer works is dropped, and the person is asked again.
+    if given.is_none() && password.is_some() && result.as_ref().is_err_and(is_locked) {
+        passwords::forget(&ctx.client, &params.path).await;
+        (password, remembered) = (None, false);
+        result = read(&path, None).await?;
+    }
+    let (mut summary, tree) = result.map_err(|e| rpc_error(&e))?;
+    if !summary.unlocked {
+        // Nothing here is locked, so there is nothing to hold on to.
+        password = None;
+    } else if params.remember
+        && let Some(given) = &given
+    {
+        remembered = passwords::keep(&ctx.client, &params.path, given).await;
+    }
+    summary.remembered = remembered;
     summary.archive_id = archives.keep(Opened {
         path,
         uri: params.path,
-        password: params.password,
+        password: Arc::new(Mutex::new(password)),
         listing: Arc::new(Mutex::new(Some(tree))),
     });
     Ok(summary)
+}
+
+/// Reading an archive blocks, and a compressed TAR is read to its end to be listed.
+async fn read(
+    path: &Path,
+    password: Option<String>,
+) -> Result<bale_core::Result<Summarised>, RpcError> {
+    let path = path.to_path_buf();
+    tokio::task::spawn_blocking(move || summarise(&path, password))
+        .await
+        .map_err(|_| RpcError::new(ErrorCode::InternalError))
+}
+
+fn is_locked(error: &bale_core::Error) -> bool {
+    matches!(
+        error,
+        bale_core::Error::PasswordWrong | bale_core::Error::PasswordWrongFor(_)
+    )
 }
 
 type Summarised = (Summary, (Stamp, Arc<Tree>));
@@ -139,6 +195,11 @@ fn summarise(path: &Path, password: Option<String>) -> bale_core::Result<Summari
     let seen = stamp(path)?;
     let mut reader = formats::open(path, password.as_deref())?;
     let entries = reader.entries()?;
+    let encrypted = entries.iter().any(|e| e.encrypted);
+    let unlocked = encrypted && password.is_some();
+    if unlocked {
+        check_password(formats::open(path, password.as_deref())?.as_mut())?;
+    }
     // Single compressed files do not say how large they unpack to.
     let total_size = entries
         .iter()
@@ -158,11 +219,13 @@ fn summarise(path: &Path, password: Option<String>) -> bale_core::Result<Summari
         archive_id: String::new(),
         format: name(reader.format()),
         parts: u32::try_from(volumes.len().max(1)).unwrap_or(u32::MAX),
-        encrypted: password.is_some() || entries.iter().any(|e| e.encrypted),
+        encrypted,
         total_size,
         packed_size,
         entries: entries.len(),
         comment: None,
+        unlocked,
+        remembered: false,
     };
     Ok((summary, (seen, tree)))
 }

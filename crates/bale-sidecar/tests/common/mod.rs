@@ -5,6 +5,7 @@
 
 #![allow(dead_code, clippy::unwrap_used)] // each test file uses its own part
 
+use std::collections::HashMap;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -31,6 +32,10 @@ pub struct Host {
     requests: Vec<(String, Value)>,
     events: VecDeque<(String, Value)>,
     answers: Vec<Value>,
+    /// Croft's secrets store, as far as the sidecar has used it.
+    pub secrets: HashMap<String, String>,
+    /// Every message the sidecar sent, as text.
+    pub sent: Vec<String>,
 }
 
 impl Host {
@@ -46,6 +51,8 @@ impl Host {
             requests: Vec::new(),
             events: VecDeque::new(),
             answers: Vec::new(),
+            secrets: HashMap::new(),
+            sent: Vec::new(),
         }
     }
 
@@ -84,6 +91,7 @@ impl Host {
     /// Reads one message and does the host's part.
     async fn step(&mut self) {
         let message = self.receive().await;
+        self.sent.push(message.to_string());
         let Some(method) = message["method"].as_str().map(str::to_string) else {
             self.answers.push(message);
             return;
@@ -107,6 +115,16 @@ impl Host {
                     None => json!({"jsonrpc": "2.0", "id": id,
                         "error": {"code": -32000, "message": "That address is outside this project."}}),
                 }
+            }
+            "secrets.get" => {
+                let value = self.secrets.get(params["name"].as_str().unwrap());
+                json!({"jsonrpc": "2.0", "id": id, "result": {"value": value}})
+            }
+            "secrets.set" => {
+                let name = params["name"].as_str().unwrap().to_string();
+                let value = params["value"].as_str().unwrap().to_string();
+                self.secrets.insert(name, value);
+                json!({"jsonrpc": "2.0", "id": id, "result": null})
             }
             "jobs.start" => json!({"jsonrpc": "2.0", "id": id, "result": {"token": "t1"}}),
             _ => {
@@ -150,6 +168,22 @@ impl Host {
                 while let Some((got, payload)) = self.events.pop_front() {
                     if got == topic {
                         return payload;
+                    }
+                }
+                self.step().await;
+            }
+        })
+        .await
+        .unwrap()
+    }
+
+    /// The next job event, whichever it is: its name and payload.
+    pub async fn job_event(&mut self) -> (String, Value) {
+        tokio::time::timeout(Duration::from_secs(60), async {
+            loop {
+                while let Some((topic, payload)) = self.events.pop_front() {
+                    if let Some(name) = topic.strip_prefix("srctool.bale.job.") {
+                        return (name.to_string(), payload);
                     }
                 }
                 self.step().await;

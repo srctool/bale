@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Bale contributors
 
-import { type Host, isArchive, openArchive } from "@srctool/bale-shared";
+import { forgetPassword, type Host, isArchive, isLocked, openArchive } from "@srctool/bale-shared";
 
 import type { Action, Effect } from "./state.js";
 
@@ -38,8 +38,19 @@ export async function run(host: Host, effect: Effect): Promise<Action | null> {
       });
       return null;
     }
-    const summary = await openArchive(host, effect.item.uri);
-    return { type: "opened", item: effect.item, summary };
+    if (effect.type === "forget") {
+      await forgetPassword(host, effect.uri);
+      return null;
+    }
+    const { item, password, remember, replaces } = effect;
+    try {
+      const summary = await openArchive(host, item.uri, password, remember);
+      // A kept password that no longer works leaves the archive open but locked.
+      return { type: "opened", item, summary, replaces };
+    } catch (error) {
+      if (!isLocked(error)) throw error;
+      return { type: "locked", item, wrong: password !== undefined, replaces };
+    }
   } catch (error) {
     return { type: "failed", message: message(error) };
   }

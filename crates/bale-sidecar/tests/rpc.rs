@@ -27,7 +27,8 @@ async fn fr1_open_reports_format_and_totals() {
     assert_eq!(
         got,
         json!({"archiveId": "a1", "format": "zip", "parts": 1, "encrypted": false,
-               "totalSize": 11, "packedSize": size, "entries": 2, "comment": null})
+               "totalSize": 11, "packedSize": size, "entries": 2, "comment": null,
+               "unlocked": false, "remembered": false})
     );
 }
 
