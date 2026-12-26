@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Bale contributors
 
-import { forgetPassword, type Host, isArchive, isLocked, openArchive } from "@srctool/bale-shared";
+import {
+  en,
+  forgetPassword,
+  type Host,
+  isArchive,
+  isLocked,
+  openArchive,
+  openEntry,
+} from "@srctool/bale-shared";
 
 import type { Action, Effect } from "./state.js";
 
@@ -41,6 +49,16 @@ export async function run(host: Host, effect: Effect): Promise<Action | null> {
     if (effect.type === "forget") {
       await forgetPassword(host, effect.uri);
       return null;
+    }
+    if (effect.type === "openEntry") {
+      const { archiveId, path } = effect;
+      try {
+        const opened = await openEntry(host, archiveId, path);
+        return opened ? { type: "done" } : { type: "failed", message: en.noOpener };
+      } catch (error) {
+        if (!isLocked(error)) throw error;
+        return { type: "unlock", archiveId };
+      }
     }
     const { item, password, remember, replaces } = effect;
     try {

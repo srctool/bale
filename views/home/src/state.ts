@@ -39,6 +39,8 @@ export type Action =
   | { type: "unlock"; archiveId: string }
   | { type: "submit"; password: string; remember: boolean }
   | { type: "dismiss" }
+  | { type: "openEntry"; archiveId: string; path: string }
+  | { type: "done" }
   | { type: "focus"; archiveId: string; row: Row }
   | { type: "forget"; archiveId: string }
   | { type: "show"; archiveId: string | null }
@@ -54,6 +56,7 @@ export type Effect =
       replaces?: string | undefined;
     }
   | { type: "forget"; uri: string }
+  | { type: "openEntry"; archiveId: string; path: string }
   | { type: "close"; archiveId: string };
 
 export const initial: State = {
@@ -114,6 +117,12 @@ export function update(state: State, action: Action): [State, Effect[]] {
     }
     case "focus":
       return [{ ...state, focused: { archiveId: action.archiveId, row: action.row } }, []];
+    case "openEntry": {
+      const { archiveId, path } = action;
+      return [{ ...state, error: null }, [{ type: "openEntry", archiveId, path }]];
+    }
+    case "done":
+      return [state, []];
     case "dismiss":
       return [{ ...state, prompt: null }, []];
     case "forget": {

@@ -70,3 +70,5 @@
 - 2026-12-26 M1-7 built in `.worktree/m1-7-passwords`.
 - Ruling: a preview shows images up to 10 MiB whole and the first 256 KiB of anything else that has no NUL byte; `bale.entry.stream` never sends more than 16 MiB — a preview is a look, opening is M1-4 — cost if wrong: change the caps.
 - 2026-12-26 M1-3 built in `.worktree/m1-3-preview`.
+- Ruling: `tempPath` is a `croft://` address under `.bale-temp/<archiveId>/`; the folder is emptied when Bale's sidecar first meets it, so after an idle stop an old copy goes too — the view hands it to `openers.open`, which takes addresses — cost if wrong: another sprout still showing a temporary copy loses it.
+- 2026-12-26 M1-4 built in `.worktree/m1-4-temp`.

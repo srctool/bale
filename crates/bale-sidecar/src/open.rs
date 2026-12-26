@@ -34,10 +34,28 @@ pub struct Opened {
     pub uri: String,
     password: Arc<Mutex<Option<String>>>,
     listing: Cache,
+    /// Where entries of it were unpacked to be opened, if any were.
+    temp: Arc<Mutex<Option<PathBuf>>>,
 }
 
 /// The folder tree of an archive as it was when the file looked like `Stamp`.
 impl Opened {
+    pub fn set_temp(&self, folder: PathBuf) {
+        *self.temp.lock().unwrap_or_else(PoisonError::into_inner) = Some(folder);
+    }
+
+    fn clear_temp(&self) {
+        let folder = self
+            .temp
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        if let Some(folder) = folder {
+            // Left behind, it is cleared when Bale next starts.
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+
     pub fn password(&self) -> Option<String> {
         self.password
             .lock()
@@ -166,6 +184,7 @@ pub async fn open(
         uri: params.path,
         password: Arc::new(Mutex::new(password)),
         listing: Arc::new(Mutex::new(Some(tree))),
+        temp: Arc::default(),
     });
     Ok(summary)
 }
@@ -257,8 +276,12 @@ pub struct CloseParams {
 }
 
 pub async fn close(params: CloseParams, archives: Arc<Archives>) -> Result<Value, RpcError> {
-    match archives.lock().archives.remove(&params.archive_id) {
-        Some(_) => Ok(Value::Null),
+    let closed = archives.lock().archives.remove(&params.archive_id);
+    match closed {
+        Some(opened) => {
+            opened.clear_temp();
+            Ok(Value::Null)
+        }
         None => Err(RpcError::new(ErrorCode::NotFound)),
     }
 }

@@ -87,7 +87,17 @@ export class BalePreview extends LitElement {
 
   override render() {
     return html`<section aria-label=${en.preview}>
-      ${this.row ? html`<strong>${name(this.row.path)}</strong>` : null} ${this.#content()}
+      ${this.row ? html`<strong>${name(this.row.path)}</strong>` : null}
+      ${
+        this.row && !this.row.isDir
+          ? html`<button
+              @click=${() => this.dispatchEvent(new CustomEvent("open", { detail: this.row }))}
+            >
+              ${en.openEntry}
+            </button>`
+          : null
+      }
+      ${this.#content()}
     </section>`;
   }
 }
