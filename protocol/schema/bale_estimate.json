@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "bale.estimate",
+  "params": {
+    "type": "object",
+    "required": ["items", "format"],
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1
+      },
+      "leaveOutIgnored": {
+        "type": "boolean"
+      },
+      "format": {
+        "type": "string"
+      },
+      "level": {
+        "type": ["integer", "null"]
+      },
+      "password": {
+        "type": ["string", "null"]
+      },
+      "output": {
+        "type": "string"
+      }
+    }
+  },
+  "result": {
+    "type": "object",
+    "required": ["files", "bytes", "leftOut", "estimatedBytes"],
+    "properties": {
+      "files": {
+        "type": "integer"
+      },
+      "bytes": {
+        "type": "integer"
+      },
+      "leftOut": {
+        "type": "integer"
+      },
+      "estimatedBytes": {
+        "type": "integer"
+      }
+    }
+  }
+}

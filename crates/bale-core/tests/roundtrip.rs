@@ -164,7 +164,9 @@ fn fr8_wrong_password_is_password_wrong() {
         for password in [None, Some("salah")] {
             let result = read(&path, password);
             assert!(
-                matches!(result, Err(Error::PasswordWrong)),
+                result
+                    .as_ref()
+                    .is_err_and(|e| e.code() == "bale-open-password-wrong"),
                 "{format:?} {password:?}: {:?}",
                 result.err()
             );

@@ -70,7 +70,10 @@ fn fr16_link_must_stay_inside() {
 
 #[test]
 fn fr16_ratio_above_100_is_refused() {
-    let limits = Limits::default();
+    let limits = Limits {
+        ratio_floor: 0,
+        ..Limits::default()
+    };
     assert_eq!(check_ratio(100, 1, &limits), Ok(()));
     assert_eq!(check_ratio(101, 1, &limits), Err(Refusal::Ratio));
     assert_eq!(check_ratio(1, 0, &limits), Err(Refusal::Ratio));
@@ -80,4 +83,11 @@ fn fr16_ratio_above_100_is_refused() {
         ..Limits::default()
     };
     assert_eq!(check_ratio(11, 11, &capped), Err(Refusal::Ratio));
+}
+
+#[test]
+fn fr16_the_ratio_does_not_matter_for_little_data() {
+    let limits = Limits::default();
+    assert_eq!(check_ratio(1 << 20, 1, &limits), Ok(()));
+    assert_eq!(check_ratio((1 << 20) + 1, 1, &limits), Err(Refusal::Ratio));
 }

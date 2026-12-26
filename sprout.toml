@@ -1,7 +1,7 @@
 # Bale's manifest. Reference: Croft's Plugin Model; essentials in the design note "05 - Development".
 id = "srctool.bale"
 name = "Bale"
-version = "0.0.0"
+version = "1.0.0-rc.1"
 api = "^0.8"
 license = "MPL-2.0"
 icon = "icon.svg"
@@ -10,14 +10,22 @@ icon = "icon.svg"
 source = "github:srctool/bale"
 
 [sidecar]
-command = "bin/bale-sidecar"
 keepAlive = false
+
+# One binary per target, as a package carries it.
+[sidecar.command]
+aarch64-apple-darwin = "sidecar/aarch64-apple-darwin/bale-sidecar"
+x86_64-apple-darwin = "sidecar/x86_64-apple-darwin/bale-sidecar"
+aarch64-pc-windows-msvc = "sidecar/aarch64-pc-windows-msvc/bale-sidecar"
+x86_64-pc-windows-msvc = "sidecar/x86_64-pc-windows-msvc/bale-sidecar"
+aarch64-unknown-linux-gnu = "sidecar/aarch64-unknown-linux-gnu/bale-sidecar"
+x86_64-unknown-linux-gnu = "sidecar/x86_64-unknown-linux-gnu/bale-sidecar"
 
 [[parts]]
 id = "browse"
 required = true
 memory = { views = "60MB", sidecar = "80MB" }
-permissions = { fs = { read = ["project"] } }
+permissions = { fs = { read = ["project"], write = ["project"], direct = ["project"] }, secrets = ["archive-passwords"] }
 
 [[parts]]
 id = "compress"
@@ -27,3 +35,96 @@ id = "edit"
 
 [[parts]]
 id = "rar"
+
+[[contributes.views]]
+id = "home"
+part = "browse"
+area = "main"
+title = "Bale"
+entry = "views/home/dist/index.html"
+
+# Opened from the file tree, Open With or a drop (FR-15).
+[[contributes.openers]]
+part = "browse"
+id = "archive"
+view = "home"
+patterns = ["*.zip", "*.7z", "*.rar", "*.tar", "*.gz", "*.tgz", "*.bz2", "*.tbz2", "*.xz", "*.txz", "*.zst", "*.tzst"]
+
+[[contributes.commands]]
+id = "bale.newArchive"
+part = "browse"
+title = "New Archive…"
+keybinding = "mod+n"
+
+[[contributes.commands]]
+id = "bale.openArchive"
+part = "browse"
+title = "Open Archive…"
+keybinding = "mod+o"
+
+[[contributes.commands]]
+id = "bale.extractAll"
+part = "browse"
+title = "Extract All"
+keybinding = "mod+e"
+
+[[contributes.commands]]
+id = "bale.extractSelected"
+part = "browse"
+title = "Extract Selected"
+keybinding = "mod+shift+e"
+
+[[contributes.commands]]
+id = "bale.test"
+part = "browse"
+title = "Test"
+
+[[contributes.commands]]
+id = "bale.showJobs"
+part = "browse"
+title = "Show Jobs"
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.newArchive"
+group = "file"
+order = 1
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.openArchive"
+group = "file"
+order = 2
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.extractAll"
+group = "act"
+order = 1
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.extractSelected"
+group = "act"
+order = 2
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.test"
+group = "act"
+order = 3
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.showJobs"
+group = "jobs"
+order = 1
+
+[workbench]
+layout = ["main:home"]

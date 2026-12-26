@@ -24,6 +24,15 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --no-fail-fast
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec biome ci .
+      - run: pnpm build
+      - run: pnpm test
 
   licenses:
     # Dependencies: Apache-2.0, MIT, BSD, ISC, MPL-2.0 only (AGENTS.md §6; policy in deny.toml).
@@ -37,11 +46,19 @@ jobs:
   manifest:
     runs-on: ubuntu-latest
     env:
-      CROFT_TAG: v0.8.0 # moves with `api` in sprout.toml
+      CROFT_TAG: v0.8.1 # moves with `api` in sprout.toml
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo install --locked --git https://github.com/srctool/croft --tag "$CROFT_TAG" sprout-cli
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node scripts/build-sidecar.mjs
       - run: sprout validate .
 
   dco:

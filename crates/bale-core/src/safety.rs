@@ -27,6 +27,12 @@ pub enum Refusal {
     LinkUnsupported,
     #[error("another entry already has this name")]
     Duplicate,
+    #[error("the file already there was kept")]
+    Kept,
+    #[error("a folder is in the way")]
+    FolderInTheWay,
+    #[error("Git's and Croft's own folders are not written into")]
+    Guarded,
 }
 
 /// Turns an entry name into a relative path, or says why not.
@@ -105,6 +111,8 @@ fn check_name(name: &str) -> Result<(), Refusal> {
 pub struct Limits {
     pub max_ratio: u64,
     pub max_bytes: Option<u64>,
+    /// The ratio is not looked at until this much has come out.
+    pub ratio_floor: u64,
 }
 
 impl Default for Limits {
@@ -112,15 +120,16 @@ impl Default for Limits {
         Self {
             max_ratio: 100,
             max_bytes: None,
+            ratio_floor: 1 << 20,
         }
     }
 }
 
 /// `unpacked` bytes coming out of `packed` bytes on disk.
 pub fn check_ratio(unpacked: u64, packed: u64, limits: &Limits) -> Result<(), Refusal> {
-    if unpacked > packed.saturating_mul(limits.max_ratio)
-        || limits.max_bytes.is_some_and(|max| unpacked > max)
-    {
+    let expands =
+        unpacked > limits.ratio_floor && unpacked > packed.saturating_mul(limits.max_ratio);
+    if expands || limits.max_bytes.is_some_and(|max| unpacked > max) {
         return Err(Refusal::Ratio);
     }
     Ok(())

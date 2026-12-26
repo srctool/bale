@@ -20,3 +20,68 @@
 - 2026-12-24 Wiki: anything that needs his hand check is built and published as a GitHub release (pre-release fine) first.
 - 2026-12-24 Pre-release `m0-samples` published for Wiki's 7z check.
 - 2026-12-24 Wiki: merge `milestone/m0` into `develop` (merge commit, no `main`, no tag), then M1.
+- Ruling: one-time DCO exception for the squash commits 927431d, 52cbe2f and d776a7d (Wiki, 2026-12-25) — squash merges now keep `Signed-off-by` — cost if wrong: three commits without a trailer in history.
+- 2026-12-25 M0 merged into `develop` (9bf0673, #11). Wiki approved `M1.md`.
+- Ruling: saved passwords live in one secret, `archive-passwords` (a map), not one per archive — Croft only allows secrets listed by exact name — cost if wrong: the oldest passwords are dropped when the value outgrows the Windows limit of about 2.5 KB.
+- Ruling: M1-0's end-to-end test uses its own small host, not `sprout dev --browser` — the fake host gives a sidecar paths with no file behind them — cost if wrong: drop the test host once Croft's can do it.
+- Ruling: M1-0 ships only `views/home`; `archive` and `new-archive` come with their tasks, Camouflage with M1-2 — nothing to put in them yet — cost if wrong: a later task adds the folders.
+- 2026-12-25 M1-0 built: sidecar (`bale.open`, `bale.close`), Home view, pnpm workspace, CI.
+- Ruling: release packages are built by `scripts/pack-sprout.py` (copied from Farmhand) — Croft's CLI cannot pack yet — cost if wrong: replace with `sprout pack`.
+- 2026-12-25 Release workflow (#28, Wiki: Windows and Linux builds beside macOS): tags `v*` make a draft release; unsigned.
+- Ruling: RAR uses `unrar_sys` directly from a new crate, `bale-rar`, the only one allowed `unsafe` — the `unrar` crate returns each entry whole in memory (NFR-3) or writes it to disk itself, and hides link entries — cost if wrong: swap the crate behind the same `Reader`.
+- Ruling: Bale declares UnRAR's header struct itself — `unrar_sys` 0.5.8 lays it out unpacked, which crashed on a link entry and lost dates — cost if wrong: check on each `unrar_sys` update.
+- Ruling: tests build stored-only RAR 5 volumes from the published format note, with no UnRAR code — nothing here can create RAR, and no tool is installed to make fixtures — cost if wrong: replace with fixtures made by WinRAR.
+- Ruling: one RAR is read at a time in a process — UnRAR keeps global error state — cost if wrong: previews wait behind a long RAR extraction.
+- 2026-12-25 M1-1 built: RAR listing and reading, split sets, NFR-1 (50,000-entry ZIP listed in 0.2 s, debug build, macOS arm64).
+- Ruling: `extract` takes `&Limits` as well as the plan's arguments, and the question callback returns `Reply { answer, apply_to_all }` — the ratio limit is a setting, and "apply to all" has to travel back — cost if wrong: one signature.
+- Ruling: overwrite questions come after unpacking and before anything moves — cancel then leaves every old file untouched — cost if wrong: the question arrives late on a large job.
+- Ruling: a folder in the target is never replaced by a file or link, even on Replace; it is reported as skipped — one click must not delete a tree — cost if wrong: add a confirmed folder replace.
+- Ruling: the expansion ratio is ignored below 1 MiB unpacked — small runs of zeros pass 100x without being a bomb — cost if wrong: one default.
+- Ruling: selected entries keep their full path inside the archive — the plan does not say — cost if wrong: strip the current folder in `extract`.
+- 2026-12-25 M1-5 built in `.worktree/m1-5-extract`.
+- Ruling: compressed TAR is read to the end of its codec stream, past the TAR end marker — otherwise the gzip or zstd checksum is never checked — cost if wrong: junk appended after the marker is also decompressed, which cancel does not reach.
+- Ruling: `.tar.zst` and `.zst` written by Bale carry a checksum — without one damage is silent — cost if wrong: four bytes a file.
+- 2026-12-25 M1-6 built in `.worktree/m1-6-test`.
+- 2026-12-26 Wiki: run M1 on autopilot until the next GitHub release, including merges into `develop` and `main`, the tag and publishing (pre-release fine); decisions are the Developer's, recorded here. No force-push, rebase, deleting `develop`, or repository settings and secrets.
+- Ruling: M1 needs nothing new from Croft (the approved plan works inside the open project), so Bale does not wait for Croft; the Croft gaps are filed on `srctool/croft` — cost if wrong: the next release narrows less.
+- Ruling: compress never replaces an existing file; it fails with `bale-save-exists` (not in the Protocol note) — the protocol has no overwrite flag — cost if wrong: add a confirmed replace.
+- Ruling: ignore rules are `.gitignore`, `.ignore` and `.git/info/exclude`, with or without a repository, including parent folders; the person's global git ignore is not used; `.git` is kept — cost if wrong: one walker setting.
+- Ruling: two items with the same name are both kept, the later one numbered — cost if wrong: refuse instead.
+- Ruling: the estimate is 40% of the size for files that are not compressed already — no codec is run — cost if wrong: a rough number is rougher.
+- Ruling: the NFR-1 test takes the fastest of three listings — it failed on a loaded machine while passing alone and in CI — cost if wrong: a slow first listing goes unseen.
+- 2026-12-26 M1-8 built in `.worktree/m1-8-compress`.
+- Ruling: job events go to the views as `srctool.bale.job.progress`, `.question` and `.done` — Croft topics must start with the sprout's id — cost if wrong: rename.
+- Ruling: `progress` also carries Croft's job `token`, so a view can relay the status bar's Cancel — cost if wrong: one extra field.
+- Ruling: two jobs run at once and the rest wait — memory stays bounded — cost if wrong: one number.
+- Ruling: a job stops when its project closes or another is brought to the front, as the plan's review focus says — cost if wrong: long jobs die on a project switch; narrow it to close only.
+- Ruling: a ratio warning is asked as question kind `ratio` (answer `continue` runs again without the limit), and a locked archive as kind `password` — the Protocol note names the kinds but not the answers — cost if wrong: the view and sidecar change together.
+- Ruling: an existing `.git` or `.croft` at the target is never written into, and neither can be a target or output — Croft guards them in `fs`, not in a path handed to a sidecar — cost if wrong: add a confirmed override.
+- Ruling: TAR and single-file jobs report progress without a total — listing a stream first would read it twice — cost if wrong: no time estimate for them.
+- 2026-12-26 M1-9 built in `.worktree/m1-9-jobs`.
+- Ruling: Bale is one view with a tab strip (Home, one tab per archive) instead of separate views in `views/archive` and `views/new-archive` — Croft 0.8 cannot open another view with an argument — cost if wrong: split when it can.
+- Ruling: plain Lit with Croft's `--camo-*` tokens, no Camouflage component package — no sibling sprout ships one — cost if wrong: swap the controls.
+- Ruling: `bale.list` takes `sort` as a column with `-` for descending, answers at most 1000 rows, and filters the current folder only — the Protocol note names the fields, not their values — cost if wrong: the view and sidecar change together.
+- Found: ZIP times are read as UTC, though ZIP stores local time; fixed before the release in its own change.
+- 2026-12-26 M1-2 built in `.worktree/m1-2-list`; looked at in a browser against the real sidecar.
+- Ruling: the entry list is our own windowed list, not `@lit-labs/virtualizer` — the library brings in `tslib` (0BSD), a licence AGENTS.md §6 does not name — cost if wrong: add the library.
+- Ruling: `bale.open` and `bale.job.answer` take `remember` (off unless sent; the dialog's box is ticked), and `bale.open` answers `unlocked` and `remembered` — the view has to know whether to offer Unlock and Forget password — cost if wrong: a protocol change in view and sidecar together.
+- Ruling: a kept password that stops working is deleted at once; a locked ZIP then opens showing its names, with Unlock — its names need no password — cost if wrong: always prompt on open.
+- Ruling: a password is checked by reading the smallest locked file — ZIP, 7z and RAR do not all refuse a wrong one at open — cost if wrong: a slow first open when every locked file is large.
+- 2026-12-26 M1-7 built in `.worktree/m1-7-passwords`.
+- Ruling: a preview shows images up to 10 MiB whole and the first 256 KiB of anything else that has no NUL byte; `bale.entry.stream` never sends more than 16 MiB — a preview is a look, opening is M1-4 — cost if wrong: change the caps.
+- 2026-12-26 M1-3 built in `.worktree/m1-3-preview`.
+- Ruling: `tempPath` is a `croft://` address under `.bale-temp/<archiveId>/`; the folder is emptied when Bale's sidecar first meets it, so after an idle stop an old copy goes too — the view hands it to `openers.open`, which takes addresses — cost if wrong: another sprout still showing a temporary copy loses it.
+- 2026-12-26 M1-4 built in `.worktree/m1-4-temp`.
+- Ruling: files and folders are chosen with Bale's own list of the project, and nothing is dragged in — Croft 0.8 has no picker (srctool/croft#315) and hands a sandboxed view no files from its tree — cost if wrong: use the picker when Croft has one.
+- Ruling: Home lists the archives at the top of the project and "Open or extract…" reaches the rest; no list of recent archives yet — recents need stored state and M1 has the same files at hand — cost if wrong: add it.
+- Ruling: New archive saves inside the project only, and "Test" shows damaged entries under Show log — the sidecar writes nowhere else (NFR-5) — cost if wrong: none to data.
+- 2026-12-26 M1-11 built in `.worktree/m1-11-dialogs`; compress, extract, overwrite and test run in a browser against the real sidecar.
+- Ruling: the Bale menu has New, Open, Extract All, Extract Selected, Test and Show Jobs; Add Files, Remove and Save Changes come with editing in M2 — they would do nothing now — cost if wrong: add them as disabled items.
+- Ruling: the opener asks for read access only and takes `*.gz`, `*.xz`, `*.bz2`, `*.zst` too — Bale opens single compressed files — cost if wrong: narrow the patterns.
+- 2026-12-26 M1-10 built in `.worktree/m1-10-opener`.
+- Ruling: ZIP times are read and written as this machine's local time, with `chrono` (MIT/Apache-2.0) for the zone — ZIP stores no zone, and every other tool reads it that way — cost if wrong: one function pair. Closes the "read as UTC" finding (#43).
+- Ruling: a view opens an archive again when the sidecar says `bale-archive-gone` (a new data code on NotFound), ids carry the run, and a job says something at least every minute — Croft stops a sidecar after five quiet minutes, which lost open tabs and could point an old id at another archive (#45) — cost if wrong: set `keepAlive` in the manifest instead.
+- Ruling: the first release is `v1.0.0-rc.1`, a GitHub pre-release — the hand checks are still to do — cost if wrong: tag 1.0.0 after them.
+- 2026-12-26 M1-12: AC-1 to AC-4 pass on the macOS package (plans/M1-results.md).
+- Ruling: `main` did not exist, so it starts at the first commit (f67db2c) and `develop` is merged into it with a merge commit — the git model wants a merge commit, and nothing is released from the old commit — cost if wrong: none, `develop` holds the same history.
+- Ruling: the new Dock icon (PR 32) is not in 1.0.0-rc.1 — it is not part of the M1 plan and was not reviewed with it — cost if wrong: it ships in the next pre-release.

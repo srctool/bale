@@ -67,7 +67,15 @@ impl Reader for SevenZSource {
     }
 
     fn entries(&mut self) -> Result<Vec<Entry>> {
-        Ok(self.reader.archive().files.iter().map(entry).collect())
+        let archive = self.reader.archive();
+        let files = archive.files.iter().enumerate();
+        Ok(files
+            .map(|(i, item)| {
+                let mut entry = entry(item);
+                entry.encrypted = archive.is_file_encrypted(i);
+                entry
+            })
+            .collect())
     }
 
     fn visit(&mut self, f: &mut Visit<'_>) -> Result<()> {

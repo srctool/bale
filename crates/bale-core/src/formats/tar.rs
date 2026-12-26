@@ -72,6 +72,8 @@ impl TarSource {
                 .map(|b| String::from_utf8_lossy(&b).into_owned());
             f(&entry, &mut item)?;
         }
+        // TAR stops at its end marker; the codec's checksum comes after it.
+        io::copy(&mut archive.into_inner(), &mut io::sink())?;
         Ok(())
     }
 }

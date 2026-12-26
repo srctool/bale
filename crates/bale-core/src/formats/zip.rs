@@ -6,7 +6,7 @@ use std::io::{self, BufReader, Read};
 use std::path::Path;
 use std::time::SystemTime;
 
-use time::{OffsetDateTime, PrimitiveDateTime};
+use chrono::{DateTime, Datelike, Local, NaiveDate, TimeZone, Timelike};
 use zip::result::ZipError;
 use zip::write::SimpleFileOptions;
 use zip::{AesMode, CompressionMethod, System, ZipArchive, ZipWriter};
@@ -25,6 +25,35 @@ fn error(e: ZipError) -> Error {
         ZipError::UnsupportedArchive(m) => Error::Unsupported(m.into()),
         other => Error::Damaged(other.to_string()),
     }
+}
+
+/// ZIP keeps what the clock said, with no zone, so it is taken as this machine's clock. An hour
+/// that happened twice is the first of the two; one that was skipped has no time.
+fn from_clock(clock: zip::DateTime) -> Option<SystemTime> {
+    let naive = NaiveDate::from_ymd_opt(
+        clock.year().into(),
+        clock.month().into(),
+        clock.day().into(),
+    )?
+    .and_hms_opt(
+        clock.hour().into(),
+        clock.minute().into(),
+        clock.second().into(),
+    )?;
+    Local.from_local_datetime(&naive).earliest().map(Into::into)
+}
+
+fn to_clock(time: SystemTime) -> Option<zip::DateTime> {
+    let local = DateTime::<Local>::from(time);
+    zip::DateTime::from_date_and_time(
+        u16::try_from(local.year()).ok()?,
+        u8::try_from(local.month()).ok()?,
+        u8::try_from(local.day()).ok()?,
+        u8::try_from(local.hour()).ok()?,
+        u8::try_from(local.minute()).ok()?,
+        u8::try_from(local.second()).ok()?,
+    )
+    .ok()
 }
 
 pub(super) struct ZipSource {
@@ -55,10 +84,7 @@ impl ZipSource {
         entry.packed = Some(file.compressed_size());
         entry.mode = file.unix_mode();
         entry.encrypted = file.encrypted();
-        entry.modified = file
-            .last_modified()
-            .and_then(|d| PrimitiveDateTime::try_from(d).ok())
-            .map(|d| SystemTime::from(d.assume_utc()));
+        entry.modified = file.last_modified().and_then(from_clock);
         Ok(entry)
     }
 }
@@ -73,14 +99,28 @@ impl Reader for ZipSource {
     }
 
     fn visit(&mut self, f: &mut Visit<'_>) -> Result<()> {
+        self.visit_wanted(&|_| true, f)
+    }
+
+    fn visit_wanted(&mut self, wanted: &dyn Fn(&str) -> bool, f: &mut Visit<'_>) -> Result<()> {
         for index in 0..self.archive.len() {
+            // From the central directory, so a broken local header still has a name.
+            if let Some(name) = self.archive.name_for_index(index)
+                && !wanted(&name.map_err(error)?)
+            {
+                continue;
+            }
             let mut entry = self.entry(index)?;
+            let locked = |e: Error| match e {
+                Error::PasswordWrong => Error::PasswordWrongFor(entry.path.clone()),
+                other => other,
+            };
             let mut data = match (&self.password, entry.encrypted) {
                 (Some(p), true) => self.archive.by_index_decrypt(index, p.as_bytes()),
-                (None, true) => return Err(Error::PasswordWrong),
+                (None, true) => return Err(locked(Error::PasswordWrong)),
                 (_, false) => self.archive.by_index(index),
             }
-            .map_err(error)?;
+            .map_err(|e| locked(error(e)))?;
             if entry.kind == EntryKind::Symlink {
                 let mut target = String::new();
                 (&mut data).take(MAX_LINK).read_to_string(&mut target)?;
@@ -118,12 +158,9 @@ impl Writer for ZipSink {
             // Without this the crate marks archives written on Windows as DOS ones, and the mode is lost.
             options = options.unix_permissions(mode).system(System::Unix);
         }
-        if let Some(time) = entry.modified.map(OffsetDateTime::from) {
-            let local = PrimitiveDateTime::new(time.date(), time.time());
-            // Outside 1980–2107 ZIP has no way to say it, so the default stays.
-            if let Ok(stamp) = zip::DateTime::try_from(local) {
-                options = options.last_modified_time(stamp);
-            }
+        // Outside 1980–2107 ZIP has no way to say it, so the default stays.
+        if let Some(stamp) = entry.modified.and_then(to_clock) {
+            options = options.last_modified_time(stamp);
         }
         match entry.kind {
             EntryKind::Dir => self

@@ -1,9 +1,9 @@
 [workspace]
 resolver = "3"
-members = ["crates/bale-core", "crates/bale-sidecar"]
+members = ["crates/bale-core", "crates/bale-rar", "crates/bale-sidecar"]
 
 [workspace.package]
-version = "0.0.0"
+version = "1.0.0-rc.1"
 edition = "2024"
 license = "MPL-2.0"
 repository = "https://github.com/srctool/bale"
