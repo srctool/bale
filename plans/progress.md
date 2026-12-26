@@ -79,3 +79,4 @@
 - Ruling: the Bale menu has New, Open, Extract All, Extract Selected, Test and Show Jobs; Add Files, Remove and Save Changes come with editing in M2 — they would do nothing now — cost if wrong: add them as disabled items.
 - Ruling: the opener asks for read access only and takes `*.gz`, `*.xz`, `*.bz2`, `*.zst` too — Bale opens single compressed files — cost if wrong: narrow the patterns.
 - 2026-12-26 M1-10 built in `.worktree/m1-10-opener`.
+- Ruling: ZIP times are read and written as this machine's local time, with `chrono` (MIT/Apache-2.0) for the zone — ZIP stores no zone, and every other tool reads it that way — cost if wrong: one function pair. Closes the "read as UTC" finding (#43).
