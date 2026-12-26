@@ -1,18 +1,41 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Bale contributors
 
-import { bytes, en, type Host, type Row } from "@srctool/bale-shared";
+import {
+  answerParams,
+  bytes,
+  en,
+  type Host,
+  type JobAction,
+  type Jobs,
+  noJobs,
+  type Item as Picked,
+  parentOf,
+  projectRoot,
+  type Question,
+  type Row,
+  updateJobs,
+} from "@srctool/bale-shared";
 import { css, html, LitElement } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 
 import "./archive/archive.js";
+import "./extract.js";
+import "./jobs.js";
+import "./new-archive.js";
 import "./password.js";
 import "./preview.js";
+import "./question.js";
 import { list, run } from "./effects.js";
-import { type Action, type Item, initial, type State, type Tab, update } from "./state.js";
+import { type Action, type Item, initial, NEW, type State, type Tab, update } from "./state.js";
 
 export class BaleHome extends LitElement {
-  static override properties = { state: { state: true } };
+  static override properties = {
+    state: { state: true },
+    jobs: { state: true },
+    root: { state: true },
+    dialog: { state: true },
+  };
   static override styles = css`
     :host {
       display: flex;
@@ -31,22 +54,66 @@ export class BaleHome extends LitElement {
     .split[hidden] { display: none; }
     bale-archive[hidden] { display: none; }
     bale-preview { width: 30%; min-width: 14em; }
+    bale-new-archive[hidden] { display: none; }
+    .start { display: flex; gap: 8px; }
+    .start button { border: 1px solid var(--camo-color-outline-variant, #8884); border-radius: 4px; }
     ul { list-style: none; padding: 0; }
     .about { padding: 4px 8px; color: var(--camo-color-on-surface-variant, GrayText); }
     [role="alert"] { color: var(--camo-color-error, #b3261e); padding: 0 8px; }
   `;
 
   declare state: State;
+  declare jobs: Jobs;
+  declare root: string;
+  /** Extract to…, or picking an archive to open. */
+  declare dialog: { tab: Tab; paths: string[] | null } | "open" | null;
   #host: Host | undefined;
 
   constructor() {
     super();
     this.state = initial;
+    this.jobs = noJobs;
+    this.root = "";
+    this.dialog = null;
   }
 
   async connect(host: Host): Promise<void> {
     this.#host = host;
     this.#dispatch(await list(host));
+    this.root = (await projectRoot(host).catch(() => null)) ?? "";
+  }
+
+  /** A `srctool.bale.job.*` event. */
+  event(topic: string, payload: unknown): void {
+    this.#job({ type: "event", topic, payload });
+    // Something new may be in the project.
+    if (topic.endsWith(".done") && this.#host) {
+      void list(this.#host).then((action) => this.#dispatch(action));
+    }
+  }
+
+  #job(action: JobAction): void {
+    this.jobs = updateJobs(this.jobs, action);
+  }
+
+  async #call(method: string, params: unknown): Promise<unknown> {
+    try {
+      return await this.#host?.request("sidecar.call", { method, params });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.#dispatch({ type: "failed", message });
+      return null;
+    }
+  }
+
+  async #start(method: string, params: unknown, title: string): Promise<void> {
+    const started = (await this.#call(method, params)) as { jobId: string } | null;
+    if (started) this.#job({ type: "started", id: started.jobId, title });
+  }
+
+  #answer(question: Question, answer: string, applyToAll = false, remember = false): void {
+    this.#job({ type: "answered", jobId: question.jobId, questionId: question.questionId });
+    void this.#call("bale.job.answer", answerParams(question, answer, applyToAll, remember));
   }
 
   #dispatch(action: Action): void {
@@ -93,6 +160,25 @@ export class BaleHome extends LitElement {
     </span>`;
     return html`<div role="tablist" aria-label=${en.tabs}>
       ${tab(null, en.home)} ${tabs.map((t) => tab(t.summary.archiveId, t.name))}
+      ${
+        this.state.builder
+          ? html`<span class="tab" ?data-active=${active === NEW}>
+              <button
+                role="tab"
+                aria-selected=${active === NEW}
+                @click=${() => this.#dispatch({ type: "show", archiveId: NEW })}
+              >
+                ${en.newArchive}
+              </button>
+              <button
+                aria-label=${en.closeNew}
+                @click=${() => this.#dispatch({ type: "closeBuilder" })}
+              >
+                ×
+              </button>
+            </span>`
+          : null
+      }
     </div>`;
   }
 
@@ -101,6 +187,20 @@ export class BaleHome extends LitElement {
     return html`<main>
       <h1>${en.title}</h1>
       ${noProject ? html`<p>${en.noProject}</p>` : null}
+      ${
+        this.root
+          ? html`<p class="start">
+              <button @click=${() => this.#dispatch({ type: "compose" })}>${en.compress}</button>
+              <button
+                @click=${() => {
+                  this.dialog = "open";
+                }}
+              >
+                ${en.openOrExtract}
+              </button>
+            </p>`
+          : null
+      }
       ${archives && !noProject && archives.length === 0 ? html`<p>${en.empty}</p>` : null}
       ${
         archives && archives.length > 0
@@ -108,7 +208,76 @@ export class BaleHome extends LitElement {
               <ul>${archives.map((item) => this.#row(item))}</ul>`
           : null
       }
+      <h2>${en.jobs}</h2>
+      ${this.#jobs(true)}
     </main>`;
+  }
+
+  #jobs(all: boolean) {
+    return html`<bale-jobs
+      .list=${this.jobs.list}
+      ?all=${all}
+      @cancel=${(e: CustomEvent<string>) => void this.#call("bale.job.cancel", { jobId: e.detail })}
+      @dismiss=${(e: CustomEvent<string>) => this.#job({ type: "dismiss", id: e.detail })}
+    ></bale-jobs>`;
+  }
+
+  #dialogs() {
+    const dialog = this.dialog;
+    const close = () => {
+      this.dialog = null;
+    };
+    if (dialog === "open") {
+      return html`<bale-picker
+        .host=${this.#host}
+        .root=${this.root}
+        .mode=${"archive"}
+        @pick=${(e: CustomEvent<Picked>) => {
+          close();
+          this.#dispatch({ type: "chosen", item: e.detail });
+        }}
+        @dismiss=${close}
+      ></bale-picker>`;
+    }
+    if (!dialog) return null;
+    const { tab, paths } = dialog;
+    return html`<bale-extract
+      .host=${this.#host}
+      .root=${this.root}
+      .beside=${parentOf(tab.uri)}
+      .name=${tab.name.replace(/(\.tar)?\.[^.]+$/i, "")}
+      .selected=${paths?.length ?? 0}
+      @dismiss=${close}
+      @extract=${(e: CustomEvent<{ target: string; overwrite: string }>) => {
+        close();
+        const params = { archiveId: tab.summary.archiveId, paths, ...e.detail };
+        void this.#start("bale.extract", params, en.extracting(tab.name));
+      }}
+    ></bale-extract>`;
+  }
+
+  /** The oldest question a job is waiting on. */
+  #question() {
+    const [question] = this.jobs.questions;
+    if (!question) return null;
+    if (question.kind === "password") {
+      return html`<bale-password
+        .name=${question.detail.path ?? this.jobs.list.find((j) => j.id === question.jobId)?.title}
+        .wrong=${false}
+        @answer=${(e: CustomEvent<{ password: string; remember: boolean }>) =>
+          this.#answer(question, e.detail.password, false, e.detail.remember)}
+        @dismiss=${() => this.#answer(question, "")}
+      ></bale-password>`;
+    }
+    return html`${repeat(
+      [question],
+      (q) => `${q.jobId}/${q.questionId}`,
+      (q) => html`<bale-question
+        .question=${q}
+        @answer=${(e: CustomEvent<{ answer: string; applyToAll: boolean }>) =>
+          this.#answer(q, e.detail.answer, e.detail.applyToAll)}
+      ></bale-question>`,
+    )}`;
   }
 
   /** What the archive is (FR-7), and what can be done about its password (FR-8). */
@@ -175,8 +344,21 @@ export class BaleHome extends LitElement {
     return html`
       ${this.#tabs()}
       ${error ? html`<p role="alert">${error}</p>` : null}
-      ${shown ? this.#about(shown) : this.#home()}
-      ${this.#prompt()}
+      ${shown ? this.#about(shown) : active === NEW ? null : this.#home()}
+      ${
+        this.state.builder
+          ? html`<bale-new-archive
+              ?hidden=${active !== NEW}
+              .host=${this.#host}
+              .root=${this.root}
+              @started=${(e: CustomEvent<{ id: string; title: string }>) => {
+                this.#job({ type: "started", ...e.detail });
+                this.#dispatch({ type: "show", archiveId: null });
+              }}
+            ></bale-new-archive>`
+          : null
+      }
+      ${this.#prompt()} ${this.#dialogs()} ${this.#question()}
       <div class="split" ?hidden=${!shown}>
         ${repeat(
           tabs,
@@ -187,12 +369,18 @@ export class BaleHome extends LitElement {
             .archiveId=${t.summary.archiveId}
             ?hidden=${t.summary.archiveId !== active}
             @open-entry=${(e: CustomEvent<Row>) => this.#openEntry(t, e.detail)}
+            @extract=${(e: CustomEvent<string[] | null>) => {
+              this.dialog = { tab: t, paths: e.detail };
+            }}
+            @test=${() =>
+              void this.#start("bale.test", { archiveId: t.summary.archiveId }, en.testing(t.name))}
             @focus-entry=${(e: CustomEvent<Row>) =>
               this.#dispatch({ type: "focus", archiveId: t.summary.archiveId, row: e.detail })}
           ></bale-archive>`,
         )}
         ${shown ? this.#preview(shown) : null}
       </div>
+      ${shown ? this.#jobs(false) : null}
     `;
   }
 }

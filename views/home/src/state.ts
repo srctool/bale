@@ -20,7 +20,9 @@ export interface State {
   archives: Item[] | null;
   noProject: boolean;
   tabs: Tab[];
-  /** The open archive shown, by id; `null` is Home. */
+  /** Whether the New archive tab is open. */
+  builder: boolean;
+  /** The open archive shown, by id; `null` is Home, `NEW` the builder. */
   active: string | null;
   opening: string | null;
   /** The entry to preview, of the archive it is in. */
@@ -39,6 +41,8 @@ export type Action =
   | { type: "unlock"; archiveId: string }
   | { type: "submit"; password: string; remember: boolean }
   | { type: "dismiss" }
+  | { type: "compose" }
+  | { type: "closeBuilder" }
   | { type: "openEntry"; archiveId: string; path: string }
   | { type: "done" }
   | { type: "focus"; archiveId: string; row: Row }
@@ -59,10 +63,14 @@ export type Effect =
   | { type: "openEntry"; archiveId: string; path: string }
   | { type: "close"; archiveId: string };
 
+/** The builder's place in `active`; no archive id looks like it. */
+export const NEW = "new";
+
 export const initial: State = {
   archives: null,
   noProject: false,
   tabs: [],
+  builder: false,
   active: null,
   opening: null,
   focused: null,
@@ -123,6 +131,12 @@ export function update(state: State, action: Action): [State, Effect[]] {
     }
     case "done":
       return [state, []];
+    case "compose":
+      return [{ ...state, builder: true, active: NEW }, []];
+    case "closeBuilder": {
+      const active = state.active === NEW ? null : state.active;
+      return [{ ...state, builder: false, active }, []];
+    }
     case "dismiss":
       return [{ ...state, prompt: null }, []];
     case "forget": {

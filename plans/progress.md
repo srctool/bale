@@ -72,3 +72,7 @@
 - 2026-12-26 M1-3 built in `.worktree/m1-3-preview`.
 - Ruling: `tempPath` is a `croft://` address under `.bale-temp/<archiveId>/`; the folder is emptied when Bale's sidecar first meets it, so after an idle stop an old copy goes too — the view hands it to `openers.open`, which takes addresses — cost if wrong: another sprout still showing a temporary copy loses it.
 - 2026-12-26 M1-4 built in `.worktree/m1-4-temp`.
+- Ruling: files and folders are chosen with Bale's own list of the project, and nothing is dragged in — Croft 0.8 has no picker (srctool/croft#315) and hands a sandboxed view no files from its tree — cost if wrong: use the picker when Croft has one.
+- Ruling: Home lists the archives at the top of the project and "Open or extract…" reaches the rest; no list of recent archives yet — recents need stored state and M1 has the same files at hand — cost if wrong: add it.
+- Ruling: New archive saves inside the project only, and "Test" shows damaged entries under Show log — the sidecar writes nowhere else (NFR-5) — cost if wrong: none to data.
+- 2026-12-26 M1-11 built in `.worktree/m1-11-dialogs`; compress, extract, overwrite and test run in a browser against the real sidecar.
