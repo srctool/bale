@@ -141,6 +141,10 @@ export class BaleHome extends LitElement {
     </p>`;
   }
 
+  #openEntry({ summary }: Pick<Tab, "summary">, row: Row): void {
+    this.#dispatch({ type: "openEntry", archiveId: summary.archiveId, path: row.path });
+  }
+
   #preview({ summary }: Tab) {
     const { focused } = this.state;
     const { archiveId } = summary;
@@ -149,6 +153,7 @@ export class BaleHome extends LitElement {
       .archiveId=${archiveId}
       .row=${focused?.archiveId === archiveId ? focused.row : null}
       @unlock=${() => this.#dispatch({ type: "unlock", archiveId })}
+      @open=${(e: CustomEvent<Row>) => this.#openEntry({ summary }, e.detail)}
     ></bale-preview>`;
   }
 
@@ -181,6 +186,7 @@ export class BaleHome extends LitElement {
             .host=${this.#host}
             .archiveId=${t.summary.archiveId}
             ?hidden=${t.summary.archiveId !== active}
+            @open-entry=${(e: CustomEvent<Row>) => this.#openEntry(t, e.detail)}
             @focus-entry=${(e: CustomEvent<Row>) =>
               this.#dispatch({ type: "focus", archiveId: t.summary.archiveId, row: e.detail })}
           ></bale-archive>`,

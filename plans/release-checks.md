@@ -7,3 +7,4 @@ Run these on the release build. The same list goes into the release notes.
 - The archive tab follows the field's colors, in light and dark.
 - Open a locked ZIP, 7z and RAR in Croft with Remember password ticked: the next open does not ask, the password shows in Keychain Access under Croft, and Forget password removes it.
 - Click a picture and a text file inside an archive in Croft: both preview, and nothing new appears in the project (AC-1).
+- Open a file from inside an archive (double-click or Open): it opens in Tend or Bloom; after closing the tab, `.bale-temp/` no longer holds it.

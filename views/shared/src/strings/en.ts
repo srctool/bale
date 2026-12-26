@@ -19,6 +19,8 @@ export const en = {
   remember: "Remember password",
   open: "Open",
   cancel: "Cancel",
+  openEntry: "Open",
+  noOpener: "Nothing installed opens this file.",
   preview: "Preview",
   previewNothing: "Select a file to preview it.",
   previewFolder: "A folder.",

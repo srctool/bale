@@ -11,6 +11,7 @@ mod open;
 mod passwords;
 mod resolve;
 mod rpc_error;
+mod temp;
 mod work;
 
 use std::sync::Arc;
@@ -40,6 +41,7 @@ pub fn sprout() -> Sprout {
 /// `jobs` is the caller's, so it can stop them before the process ends.
 pub fn sprout_with(jobs: Arc<Jobs>) -> Sprout {
     let archives = Arc::new(Archives::default());
+    let temps = Arc::new(temp::Temps::default());
 
     // Every handler needs its own handles to what they share.
     macro_rules! share {
@@ -72,6 +74,14 @@ pub fn sprout_with(jobs: Arc<Jobs>) -> Sprout {
         .method(
             "bale.entry.stream",
             share!(|ctx, p: entry::StreamParams, archives| entry::stream(ctx, p, archives)),
+        )
+        .method(
+            "bale.entry.openTemp",
+            share!(
+                |ctx, p: temp::OpenTempParams, archives, temps| temp::open_temp(
+                    ctx, p, archives, temps
+                )
+            ),
         )
         .method(
             "bale.extract",
@@ -119,10 +129,14 @@ pub fn sprout_with(jobs: Arc<Jobs>) -> Sprout {
                 }
             }),
         )
-        .on_initialized(|ctx: Context| async move {
-            for topic in ["project.closed", "project.activated"] {
-                let params = serde_json::json!({ "topic": topic });
-                let _: Result<Value, _> = ctx.client.call("events.subscribe", &params).await;
+        .on_initialized(move |ctx: Context| {
+            let temps = Arc::clone(&temps);
+            async move {
+                temp::clear_active(&ctx, &temps).await;
+                for topic in ["project.closed", "project.activated"] {
+                    let params = serde_json::json!({ "topic": topic });
+                    let _: Result<Value, _> = ctx.client.call("events.subscribe", &params).await;
+                }
             }
         })
 }

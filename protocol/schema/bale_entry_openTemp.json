@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "bale.entry.openTemp",
+  "params": {
+    "type": "object",
+    "required": ["archiveId", "path"],
+    "additionalProperties": false,
+    "properties": { "archiveId": { "type": "string" }, "path": { "type": "string" } }
+  },
+  "result": {
+    "type": "object",
+    "required": ["tempPath"],
+    "properties": { "tempPath": { "type": "string" } }
+  }
+}

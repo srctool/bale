@@ -38,5 +38,17 @@ export async function forgetPassword(host: Host, uri: string): Promise<void> {
   await host.request("sidecar.call", { method: "bale.forgetPassword", params: { path: uri } });
 }
 
+/** Unpacks one entry and hands it to whichever sprout opens that kind (FR-4). */
+export async function openEntry(host: Host, archiveId: string, path: string): Promise<boolean> {
+  const { tempPath } = (await host.request("sidecar.call", {
+    method: "bale.entry.openTemp",
+    params: { archiveId, path },
+  })) as { tempPath: string };
+  const { opened } = (await host.request("openers.open", { uri: tempPath })) as {
+    opened: boolean;
+  };
+  return opened;
+}
+
 /** The archive is locked and the password at hand, if any, does not open it. */
 export const isLocked = (error: unknown) => (error as { code?: unknown } | null)?.code === -32012;
