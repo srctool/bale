@@ -1,0 +1,22 @@
+[package]
+name = "bale-rar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+# The workspace forbids `unsafe`; the UnRAR library cannot be called without it, so this one small
+# crate has its own lints and the rest of Bale keeps the ban.
+[lints.rust]
+unsafe_code = "allow"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+undocumented_unsafe_blocks = "warn"
+
+[dependencies]
+unrar_sys = "0.5.8"

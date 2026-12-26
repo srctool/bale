@@ -12,3 +12,16 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+bale-core = { path = "../bale-core" }
+base64 = "0.22"
+# Croft's sidecar SDK, at the tag CI validates the manifest with.
+croft-protocol = { git = "https://github.com/srctool/croft", tag = "v0.8.1" }
+srctool-sprout = { git = "https://github.com/srctool/croft", tag = "v0.8.1" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["io-util", "macros", "rt", "time"] }

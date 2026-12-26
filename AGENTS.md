@@ -41,7 +41,7 @@ Croft's git model applies to every sprout.
 3. **Ledger** `plans/progress.md`: one line per state change, plus `Ruling:` lines (`what — why — cost if wrong`).
 4. **Worktrees:** every task runs in its **own git worktree** inside the repository: `git worktree add -b <type>/<task-id>-<slug> .worktree/<task-id>-<slug> origin/milestone/m<n>`. Nothing is edited or committed in the main checkout, or committed directly to `milestone/*`, `develop` or `main`.
 5. **Commits:** Conventional Commits, `git commit -s`, one per task unless asked otherwise.
-6. **Pull requests** go to the milestone branch: what changed, real test output, rulings, `Closes #<issue>`. When CI is green it is **squash-merged** without asking (autopilot, Wiki 2026-12-23).
+6. **Pull requests** go to the milestone branch: what changed, real test output, rulings, `Closes #<issue>`. When CI is green it is **squash-merged**, with `Signed-off-by` kept in the squash message, without asking (autopilot, Wiki 2026-12-23).
 7. **Branches:** `milestone/m<n>` is where work happens, `develop` is where it is tested (default branch), `main` changes only when a release is published. Milestone → `develop` and `develop` → `main` are merge commits, only on the user's go-ahead. **`develop` is never deleted**: with "delete branch on merge" on, make sure a `develop` → `main` merge does not remove it.
 8. **Roles:** Developers implement and test, and do **no git**. Git and GitHub work is done by the project-manager helper (`.claude/agents/project-manager.md`). Autopilot covers task PRs into `milestone/*` only: anything into `develop` or `main`, releases, tags, force-push and review-comment fixes need Wiki's own yes.
 9. **Hand checks:** anything Wiki has to check by hand is built and published as a GitHub release (pre-release is fine) first.
@@ -57,6 +57,8 @@ Croft's git model applies to every sprout.
 | Task | Command |
 |---|---|
 | Rust checks | `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` |
+| Views | `pnpm check` (Biome, build, tests; builds the sidecar) |
+| Sidecar for a local install | `node scripts/build-sidecar.mjs` |
 | Licences | `cargo deny check licenses bans sources` |
 
 ## 6. Code conventions
@@ -71,5 +73,5 @@ Croft's git model applies to every sprout.
 
 | | |
 |---|---|
-| Milestone | **M0 Setup**: done on `milestone/m0`, see `plans/M0-results.md` |
-| Next | Plan M1 (`plans/M1.md`, reviewed before coding). Requirements after M0: `plans/later.md` |
+| Milestone | **M1 Browse, extract, compress**: `plans/M1.md` (approved). M0 is in `develop` |
+| Next | 1.0.0-rc.1 is out for Wiki's hand check (`plans/release-checks.md`), then M2. Requirements after M0: `plans/later.md` |

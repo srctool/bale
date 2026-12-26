@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "bale.open",
+  "params": {
+    "type": "object",
+    "required": ["path"],
+    "additionalProperties": false,
+    "properties": {
+      "path": {
+        "type": "string"
+      },
+      "password": {
+        "type": "string"
+      },
+      "remember": {
+        "type": "boolean"
+      }
+    }
+  },
+  "result": {
+    "type": "object",
+    "required": [
+      "archiveId",
+      "format",
+      "parts",
+      "encrypted",
+      "totalSize",
+      "packedSize",
+      "entries",
+      "comment",
+      "unlocked",
+      "remembered"
+    ],
+    "properties": {
+      "archiveId": {
+        "type": "string"
+      },
+      "format": {
+        "type": "string"
+      },
+      "parts": {
+        "type": "integer"
+      },
+      "encrypted": {
+        "type": "boolean"
+      },
+      "totalSize": {
+        "type": ["integer", "null"]
+      },
+      "packedSize": {
+        "type": "integer"
+      },
+      "entries": {
+        "type": "integer"
+      },
+      "comment": {
+        "type": ["string", "null"]
+      },
+      "unlocked": {
+        "type": "boolean"
+      },
+      "remembered": {
+        "type": "boolean"
+      }
+    }
+  }
+}

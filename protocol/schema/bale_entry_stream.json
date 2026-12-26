@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "bale.entry.stream",
+  "params": {
+    "type": "object",
+    "required": ["archiveId", "path"],
+    "additionalProperties": false,
+    "properties": {
+      "archiveId": { "type": "string" },
+      "path": { "type": "string" },
+      "maxBytes": { "type": "integer", "minimum": 0 }
+    }
+  },
+  "result": {
+    "type": "object",
+    "required": ["streamId", "size"],
+    "properties": {
+      "streamId": { "type": "string" },
+      "size": { "type": ["integer", "null"] }
+    }
+  }
+}

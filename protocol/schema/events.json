@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "srctool.bale.job events",
+  "definitions": {
+    "progress": {
+      "type": "object",
+      "required": ["jobId", "bytes", "totalBytes", "entries", "totalEntries"],
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "type": "string"
+        },
+        "token": {
+          "type": ["string", "null"]
+        },
+        "bytes": {
+          "type": "integer"
+        },
+        "totalBytes": {
+          "type": "integer"
+        },
+        "entries": {
+          "type": "integer"
+        },
+        "totalEntries": {
+          "type": "integer"
+        },
+        "etaMs": {
+          "type": ["integer", "null"]
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": ["jobId", "questionId", "kind", "detail"],
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "type": "string"
+        },
+        "questionId": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": ["overwrite", "password", "ratio"]
+        },
+        "detail": {
+          "type": "object"
+        }
+      }
+    },
+    "done": {
+      "type": "object",
+      "required": ["jobId", "ok", "skipped"],
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "skipped": {
+          "type": "array"
+        },
+        "output": {
+          "type": ["string", "null"]
+        },
+        "error": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}
