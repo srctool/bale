@@ -15,6 +15,7 @@ import {
   projectRoot,
   type Question,
   type Row,
+  reviving,
   updateJobs,
 } from "@srctool/bale-shared";
 import { css, html, LitElement } from "lit";
@@ -79,7 +80,9 @@ export class BaleHome extends LitElement {
     this.dialog = null;
   }
 
-  async connect(host: Host): Promise<void> {
+  async connect(croft: Host): Promise<void> {
+    // Croft stops an idle sidecar; open tabs come back through this.
+    const host = reviving(croft);
     this.#host = host;
     this.#dispatch(await list(host));
     this.root = (await projectRoot(host).catch(() => null)) ?? "";

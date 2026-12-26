@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::SystemTime;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use bale_core::formats::{self, Codec, EntryKind, Format};
 use bale_core::test::check_password;
@@ -21,10 +21,28 @@ use crate::rpc_error::rpc_error;
 #[derive(Default)]
 pub struct Archives(Mutex<Open>);
 
-#[derive(Default)]
 struct Open {
+    /// Told apart from earlier runs, whose ids views may still hold.
+    run: u128,
     last: u64,
     archives: HashMap<String, Opened>,
+}
+
+impl Default for Open {
+    fn default() -> Self {
+        let run = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_nanos());
+        Self {
+            run,
+            last: 0,
+            archives: HashMap::new(),
+        }
+    }
+}
+
+fn gone() -> RpcError {
+    RpcError::new(ErrorCode::NotFound).with_data_code("bale-archive-gone", None)
 }
 
 /// An archive a view has open. No `Debug`: it may hold a password (NFR-5).
@@ -111,17 +129,13 @@ impl Archives {
     fn keep(&self, opened: Opened) -> String {
         let mut open = self.lock();
         open.last += 1;
-        let id = format!("a{}", open.last);
+        let id = format!("a{:x}-{}", open.run, open.last);
         open.archives.insert(id.clone(), opened);
         id
     }
 
     pub fn get(&self, id: &str) -> Result<Opened, RpcError> {
-        self.lock()
-            .archives
-            .get(id)
-            .cloned()
-            .ok_or_else(|| RpcError::new(ErrorCode::NotFound))
+        self.lock().archives.get(id).cloned().ok_or_else(gone)
     }
 }
 
@@ -282,6 +296,6 @@ pub async fn close(params: CloseParams, archives: Arc<Archives>) -> Result<Value
             opened.clear_temp();
             Ok(Value::Null)
         }
-        None => Err(RpcError::new(ErrorCode::NotFound)),
+        None => Err(gone()),
     }
 }

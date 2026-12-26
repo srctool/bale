@@ -24,9 +24,11 @@ async fn fr1_open_reports_format_and_totals() {
 
     let got = host.call("bale.open", json!({"path": URI})).await.unwrap();
 
+    let id = got["archiveId"].as_str().unwrap().to_string();
+    assert!(id.starts_with('a') && id.ends_with("-1"), "{id}");
     assert_eq!(
         got,
-        json!({"archiveId": "a1", "format": "zip", "parts": 1, "encrypted": false,
+        json!({"archiveId": id, "format": "zip", "parts": 1, "encrypted": false,
                "totalSize": 11, "packedSize": size, "entries": 2, "comment": null,
                "unlocked": false, "remembered": false})
     );

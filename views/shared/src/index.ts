@@ -10,4 +10,5 @@ export * from "./host.js";
 export * from "./jobs.js";
 export * from "./list.js";
 export * from "./preview.js";
+export * from "./revive.js";
 export { en } from "./strings/en.js";

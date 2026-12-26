@@ -20,6 +20,13 @@ use crate::rpc_error::rpc_error;
 
 pub const TOPIC: &str = "srctool.bale.job";
 const TICK: Duration = Duration::from_millis(200);
+/// Croft stops a sidecar that has said nothing for five minutes, and a job waiting for an answer
+/// would go with it.
+const BEAT: Duration = Duration::from_secs(60);
+
+fn due(changed: bool, quiet: Duration) -> bool {
+    changed || quiet >= BEAT
+}
 /// Jobs running at once; more wait their turn, so memory stays bounded (NFR-3).
 const AT_ONCE: usize = 2;
 
@@ -304,14 +311,15 @@ impl Jobs {
 async fn tick(id: String, job: Arc<Job>, client: Client) {
     let started = Instant::now();
     let mut last = None;
+    let mut told = started;
     loop {
         tokio::time::sleep(TICK).await;
         let bytes = job.control.progress.bytes.load(Ordering::Relaxed);
         let entries = job.control.progress.entries.load(Ordering::Relaxed);
-        if last == Some((bytes, entries)) {
+        if !due(last != Some((bytes, entries)), told.elapsed()) {
             continue;
         }
-        last = Some((bytes, entries));
+        (last, told) = (Some((bytes, entries)), Instant::now());
         let total_bytes = job.total_bytes.load(Ordering::Relaxed);
         let total_entries = job.total_entries.load(Ordering::Relaxed);
         // By bytes where the format says how many there are, else by entries.
@@ -346,5 +354,19 @@ async fn tick(id: String, job: Arc<Job>, client: Client) {
             }),
         )
         .await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fr14_a_waiting_job_is_still_heard_from() {
+        assert!(due(true, Duration::ZERO));
+        assert!(!due(false, Duration::from_secs(59)));
+        assert!(due(false, BEAT));
+        // Well inside Croft's five idle minutes.
+        assert!(BEAT < Duration::from_secs(5 * 60));
     }
 }
