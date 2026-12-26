@@ -43,5 +43,88 @@ area = "main"
 title = "Bale"
 entry = "views/home/dist/index.html"
 
+# Opened from the file tree, Open With or a drop (FR-15).
+[[contributes.openers]]
+part = "browse"
+id = "archive"
+view = "home"
+patterns = ["*.zip", "*.7z", "*.rar", "*.tar", "*.gz", "*.tgz", "*.bz2", "*.tbz2", "*.xz", "*.txz", "*.zst", "*.tzst"]
+
+[[contributes.commands]]
+id = "bale.newArchive"
+part = "browse"
+title = "New Archive…"
+keybinding = "mod+n"
+
+[[contributes.commands]]
+id = "bale.openArchive"
+part = "browse"
+title = "Open Archive…"
+keybinding = "mod+o"
+
+[[contributes.commands]]
+id = "bale.extractAll"
+part = "browse"
+title = "Extract All"
+keybinding = "mod+e"
+
+[[contributes.commands]]
+id = "bale.extractSelected"
+part = "browse"
+title = "Extract Selected"
+keybinding = "mod+shift+e"
+
+[[contributes.commands]]
+id = "bale.test"
+part = "browse"
+title = "Test"
+
+[[contributes.commands]]
+id = "bale.showJobs"
+part = "browse"
+title = "Show Jobs"
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.newArchive"
+group = "file"
+order = 1
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.openArchive"
+group = "file"
+order = 2
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.extractAll"
+group = "act"
+order = 1
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.extractSelected"
+group = "act"
+order = 2
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.test"
+group = "act"
+order = 3
+
+[[contributes.menus]]
+part = "browse"
+menu = "sprout"
+command = "bale.showJobs"
+group = "jobs"
+order = 1
+
 [workbench]
 layout = ["main:home"]
