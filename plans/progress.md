@@ -76,3 +76,6 @@
 - Ruling: Home lists the archives at the top of the project and "Open or extract…" reaches the rest; no list of recent archives yet — recents need stored state and M1 has the same files at hand — cost if wrong: add it.
 - Ruling: New archive saves inside the project only, and "Test" shows damaged entries under Show log — the sidecar writes nowhere else (NFR-5) — cost if wrong: none to data.
 - 2026-12-26 M1-11 built in `.worktree/m1-11-dialogs`; compress, extract, overwrite and test run in a browser against the real sidecar.
+- Ruling: the Bale menu has New, Open, Extract All, Extract Selected, Test and Show Jobs; Add Files, Remove and Save Changes come with editing in M2 — they would do nothing now — cost if wrong: add them as disabled items.
+- Ruling: the opener asks for read access only and takes `*.gz`, `*.xz`, `*.bz2`, `*.zst` too — Bale opens single compressed files — cost if wrong: narrow the patterns.
+- 2026-12-26 M1-10 built in `.worktree/m1-10-opener`.

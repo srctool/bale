@@ -4,6 +4,7 @@
 import {
   answerParams,
   bytes,
+  type Command,
   en,
   type Host,
   type JobAction,
@@ -19,6 +20,7 @@ import {
 import { css, html, LitElement } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 
+import type { BaleArchive } from "./archive/archive.js";
 import "./archive/archive.js";
 import "./extract.js";
 import "./jobs.js";
@@ -81,6 +83,42 @@ export class BaleHome extends LitElement {
     this.#host = host;
     this.#dispatch(await list(host));
     this.root = (await projectRoot(host).catch(() => null)) ?? "";
+  }
+
+  /** Something Croft handed over to be opened (FR-15). */
+  open(item: Item): void {
+    this.#dispatch({ type: "chosen", item });
+  }
+
+  /** A command of the Bale menu. One that needs an archive does nothing without one. */
+  command(id: Command): void {
+    if (id === "bale.newArchive") {
+      this.#dispatch({ type: "compose" });
+      return;
+    }
+    if (id === "bale.openArchive") {
+      this.dialog = "open";
+      return;
+    }
+    if (id === "bale.showJobs") {
+      this.#dispatch({ type: "show", archiveId: null });
+      return;
+    }
+    const tab = this.state.tabs.find((t) => t.summary.archiveId === this.state.active);
+    if (!tab) return;
+    if (id === "bale.test") {
+      this.#test(tab);
+      return;
+    }
+    const views = this.renderRoot.querySelectorAll<BaleArchive>("bale-archive");
+    const view = [...views].find((v) => v.archiveId === tab.summary.archiveId);
+    const paths = id === "bale.extractSelected" ? (view?.selection ?? null) : null;
+    if (id === "bale.extractAll" || paths) this.dialog = { tab, paths };
+  }
+
+  #test(tab: Tab): void {
+    const params = { archiveId: tab.summary.archiveId };
+    void this.#start("bale.test", params, en.testing(tab.name));
   }
 
   /** A `srctool.bale.job.*` event. */
@@ -372,8 +410,7 @@ export class BaleHome extends LitElement {
             @extract=${(e: CustomEvent<string[] | null>) => {
               this.dialog = { tab: t, paths: e.detail };
             }}
-            @test=${() =>
-              void this.#start("bale.test", { archiveId: t.summary.archiveId }, en.testing(t.name))}
+            @test=${() => this.#test(t)}
             @focus-entry=${(e: CustomEvent<Row>) =>
               this.#dispatch({ type: "focus", archiveId: t.summary.archiveId, row: e.detail })}
           ></bale-archive>`,

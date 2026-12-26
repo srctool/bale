@@ -3,6 +3,7 @@
 
 export * from "./archives.js";
 export * from "./browse.js";
+export * from "./commands.js";
 export * from "./compress.js";
 export * from "./format.js";
 export * from "./host.js";

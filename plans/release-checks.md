@@ -11,3 +11,5 @@ Run these on the release build. The same list goes into the release notes.
 - Home, Compress…: add a folder, set a password on a ZIP and on a 7z, Create; the archive appears and opens in another tool (7-Zip or macOS Archive Utility for ZIP).
 - Extract all twice: the second time asks about each file; Skip, Keep both, Replace and Apply to all do what they say.
 - Choosing TAR in New archive turns the password box off and says why.
+- In Croft's file tree, open a `.zip`, `.7z`, `.rar` and `.tar.gz`: each opens in a Bale tab. Also Open With and dropping one on the window.
+- The Bale menu and ⌘N, ⌘O, ⌘E, ⌘⇧E do what they say while Bale is in front.
