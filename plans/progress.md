@@ -58,3 +58,9 @@
 - Ruling: an existing `.git` or `.croft` at the target is never written into, and neither can be a target or output — Croft guards them in `fs`, not in a path handed to a sidecar — cost if wrong: add a confirmed override.
 - Ruling: TAR and single-file jobs report progress without a total — listing a stream first would read it twice — cost if wrong: no time estimate for them.
 - 2026-12-26 M1-9 built in `.worktree/m1-9-jobs`.
+- Ruling: Bale is one view with a tab strip (Home, one tab per archive) instead of separate views in `views/archive` and `views/new-archive` — Croft 0.8 cannot open another view with an argument — cost if wrong: split when it can.
+- Ruling: plain Lit with Croft's `--camo-*` tokens, no Camouflage component package — no sibling sprout ships one — cost if wrong: swap the controls.
+- Ruling: `bale.list` takes `sort` as a column with `-` for descending, answers at most 1000 rows, and filters the current folder only — the Protocol note names the fields, not their values — cost if wrong: the view and sidecar change together.
+- Found: ZIP times are read as UTC, though ZIP stores local time; fixed before the release in its own change.
+- 2026-12-26 M1-2 built in `.worktree/m1-2-list`; looked at in a browser against the real sidecar.
+- Ruling: the entry list is our own windowed list, not `@lit-labs/virtualizer` — the library brings in `tslib` (0BSD), a licence AGENTS.md §6 does not name — cost if wrong: add the library.

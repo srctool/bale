@@ -39,7 +39,7 @@ export async function run(host: Host, effect: Effect): Promise<Action | null> {
       return null;
     }
     const summary = await openArchive(host, effect.item.uri);
-    return { type: "opened", name: effect.item.name, summary };
+    return { type: "opened", item: effect.item, summary };
   } catch (error) {
     return { type: "failed", message: message(error) };
   }

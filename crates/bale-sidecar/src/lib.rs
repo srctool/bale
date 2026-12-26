@@ -5,6 +5,7 @@
 //! carry passwords (NFR-5).
 
 mod jobs;
+mod list;
 mod open;
 mod resolve;
 mod rpc_error;
@@ -57,6 +58,10 @@ pub fn sprout_with(jobs: Arc<Jobs>) -> Sprout {
         .method(
             "bale.close",
             share!(|_c, p: CloseParams, archives| open::close(p, archives)),
+        )
+        .method(
+            "bale.list",
+            share!(|_c, p: list::ListParams, archives| list::list(p, archives)),
         )
         .method(
             "bale.extract",

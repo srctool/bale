@@ -131,3 +131,34 @@ async fn fr1_a_rar_set_reports_its_parts_and_names_a_missing_one() {
     assert_eq!(error["code"], -32013);
     assert_eq!(error["data"]["code"], "bale-open-volume-missing");
 }
+
+#[tokio::test]
+async fn fr2_list_reads_again_when_the_file_changes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut host = Host::start();
+    host.path = Some(archive(tmp.path(), "a.zip", Format::Zip, None));
+    let id = host.call("bale.open", json!({"path": URI})).await.unwrap()["archiveId"].clone();
+
+    let first = host
+        .call(
+            "bale.list",
+            json!({"archiveId": id, "sort": "-name", "count": 1}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(first["total"], 2);
+    assert_eq!(first["entries"][0]["path"], "b.txt");
+    assert_eq!(first["entries"][0]["size"], 6);
+    assert_eq!(first["entries"][0]["isDir"], false);
+
+    std::fs::write(
+        tmp.path().join("a.zip"),
+        b"PK\x05\x06\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+    )
+    .unwrap();
+    let second = host
+        .call("bale.list", json!({"archiveId": id}))
+        .await
+        .unwrap();
+    assert_eq!(second["total"], 0);
+}
