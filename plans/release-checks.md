@@ -14,3 +14,4 @@ Run these on the release build. The same list goes into the release notes.
 - In Croft's file tree, open a `.zip`, `.7z`, `.rar` and `.tar.gz`: each opens in a Bale tab. Also Open With and dropping one on the window.
 - The Bale menu and ⌘N, ⌘O, ⌘E, ⌘⇧E do what they say while Bale is in front.
 - The Modified column of a ZIP made by Finder or Explorer shows the same time as the file had.
+- Leave Bale open on an archive for six minutes, then open a folder in it: it still lists. A locked one does too, without asking again.

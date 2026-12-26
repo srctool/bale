@@ -48,12 +48,17 @@ async fn fr4_temp_is_cleared_on_start_and_close() {
         .await
         .unwrap();
 
-    assert_eq!(got["tempPath"], uri(".bale-temp/a1/docs/b.txt"));
+    let folder = temp.join(id.as_str().unwrap());
+    let name = id.as_str().unwrap();
     assert_eq!(
-        std::fs::read_to_string(temp.join("a1/docs/b.txt")).unwrap(),
+        got["tempPath"],
+        uri(&format!(".bale-temp/{name}/docs/b.txt"))
+    );
+    assert_eq!(
+        std::fs::read_to_string(folder.join("docs/b.txt")).unwrap(),
         "hello"
     );
-    assert!(!temp.join("a1/c.txt").exists());
+    assert!(!folder.join("c.txt").exists());
     assert!(!temp.join("old").exists());
     assert_eq!(
         std::fs::read_to_string(temp.join(".gitignore")).unwrap(),
@@ -63,7 +68,7 @@ async fn fr4_temp_is_cleared_on_start_and_close() {
     host.call("bale.close", json!({"archiveId": id}))
         .await
         .unwrap();
-    assert!(!temp.join("a1").exists());
+    assert!(!folder.exists());
 }
 
 #[tokio::test]
